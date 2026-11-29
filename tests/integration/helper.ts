@@ -113,7 +113,9 @@ before(async () => {
     });
 
     server.stderr?.on('data', chunk => {
-        serverOutput += chunk.toString();
+        const message = chunk.toString();
+        serverOutput += message;
+        process.stderr.write(message);
     });
 
     let startupError: Error | undefined;
