@@ -376,9 +376,10 @@ router.delete('/access/:token/registrations/:registrationId', async (req, res) =
                 return;
             }
 
-            await prisma.rideRegistration.delete({
+            await prisma.rideRegistration.deleteMany({
                 where: {
-                    id: registration.id,
+                    participant_id: registration.participant_id,
+                    event_id: registration.event_id,
                 },
             });
 
