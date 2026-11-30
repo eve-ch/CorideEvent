@@ -6,6 +6,10 @@ type AccessLinkDates = {
     revoked_at: Date | null;
 };
 
+// TODO: När gemensamma länkar införs, kontrollera dessa valideringar.
+// Byt till ett tydligare namn efter ändring, t.ex calculateEventAccessExpiry
+// Datumet ska begränsa åtkomsten till ett event, inte den gemensamma länken.
+// Använd gränsen både i t.ex eventlistan och vid direkt åtkomst till eventet.
 export function calculateAccessLinkExpiry(startsAt: Date): Date {
     return new Date(
         startsAt.getTime() + 7 * 24 * 60 * 60 * 1000
