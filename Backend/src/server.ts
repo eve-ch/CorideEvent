@@ -6,6 +6,7 @@ import { participantRoutes } from './routes/participantRoutes';
 import { authRoutes } from './routes/authRoutes';
 import 'dotenv/config';
 import session from 'express-session';
+import { matchRoutes,runMatchings } from './routes/matchRoutes';
 
 const app = express();
 const port = Number(process.env.PORT ?? 3000);
@@ -39,6 +40,8 @@ app.use('/api/auth', authRoutes);
 app.use('/api/events', eventRoutes);
 app.use('/api/events', registerRoutes);
 app.use('/api/events', participantRoutes);
+//Backend för matchning
+app.use('/api/events', matchRoutes);
 
 // Visar den färdigbyggda React-sidan.
 const frontendPath = path.resolve(
@@ -74,3 +77,25 @@ app.get('/admin', (req, res) => {
 app.listen(port, '127.0.0.1', () => {
     console.log(`React och backend körs på http://localhost:${port}`);
 });
+
+
+//------------------Till matchning----------------------------
+let matchingIsRunning = false;
+
+//se om matchning skett/sker eller ska ske
+async function checkMatchings() {
+    if (matchingIsRunning) {return;}
+    matchingIsRunning = true;
+
+    try {
+        await runMatchings();
+    } catch (error) {
+        console.error('Kunde inte köra matchningen:', error);
+    } finally {
+        matchingIsRunning = false;
+    }
+}
+
+//anropa direkt och sedan varje sekund så att matchning sker automatiskt när deadline passeras
+void checkMatchings();
+setInterval(() => {void checkMatchings();}, 60_000);
