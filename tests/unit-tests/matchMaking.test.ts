@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import {matchMaking} from '../../Backend/src/routes/matchRoutes';
+import { matchMaking } from '../../Backend/src/validation-and-services/matchingAlgorithm';
 import type { RideRegistration } from '@prisma/client';
 
 

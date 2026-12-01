@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { validateEvent } from '../../Backend/src/validation/eventValidation';
+import { validateEvent } from '../../Backend/src/validation-and-services/eventValidation';
 
 //Dessa test testar validering i eventValidation.ts
 //I varje test anges test id, tex U-T1 och vilka krav det testar, eller delar av dem.
