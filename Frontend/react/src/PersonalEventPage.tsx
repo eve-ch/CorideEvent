@@ -115,6 +115,7 @@ export default function PersonalEventPage({token,eventId}: {
 
     return (
         <ParticipantPage
+            token={token}
             firstName={!loading && !error && data ? data.firstName : undefined}
             event={!loading && !error && data ? data.event : undefined}
         >

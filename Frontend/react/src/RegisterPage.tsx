@@ -122,20 +122,20 @@ function ParticipantStartPage({ shareToken} : RegisterPageProps) {
                         <section className="event-card">
                             <h2>Få din personliga länk</h2>
 
-                            <p className="notice">
-                                Testversion: Inget mejl skickas.
-                                Kopiera och spara din personliga länk.
-                                Alla som har länken kan öppna din eventsida.
-                            </p>
+                            <div className="notice">
+                                <p>Efter registreringen får du en personlig länk till Mina event.</p>
+                                <p>Spara länken för att komma åt dina event igen.</p>
+                                <p>Observera: Länken skickas inte via mejl. Kopiera och spara den själv.</p>
+                            </div>
 
                             {accessPath ? (
                                 <>
                                     <p role="status">
-                                        Din personliga testlänk har skapats.
+                                        Du är nu registrerad till eventet! Din personliga länk är klar.
                                     </p>
 
                                     <a href={accessPath}>
-                                        Öppna min personliga eventsida →
+                                        Till alla mina event →
                                     </a>
                                 </>
                             ) : (

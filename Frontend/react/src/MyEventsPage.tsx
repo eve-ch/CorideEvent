@@ -159,7 +159,7 @@ export default function MyEventsPage({
                                         `/access/${encodeURIComponent(token)}/events/${event.id}`;
                                 }}
                             >
-                                Visa event
+                                Visa event →
                             </button>
                         </article>
                     ))

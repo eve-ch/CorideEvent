@@ -70,3 +70,16 @@ textarea {
   margin-left: 8px;
   margin-right: 8px;
 }
+
+.back-button-container {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 24px;
+}
+
+.back-button-container .secondary-button {
+  width: 100%;
+  background: #e1f0f9;
+  color: #187eaf;
+  text-align: center;
+}
