@@ -2,12 +2,11 @@
 import { Router } from 'express';
 import { prisma } from '../../prisma';
 import { isValidToken, hashToken } from './participantHelpers';
+import { isEventDayPassed } from '../../dateCheck';
 
 const router = Router();
 
-// Flytta hit dina tre befintliga POST-, DELETE- och PUT-routes.
-// Behåll deras innehåll precis som det är,
-// men använd isValidToken() och hashToken() enligt ovan.
+// POST-, DELETE- och PUT-routes
 
 router.post('/access/:token/registrations', async (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
@@ -102,15 +101,8 @@ router.post('/access/:token/registrations', async (req, res) => {
                     token_hash: tokenHash,
                 },
                 select: {
-                    event_id: true,
                     participant_id: true,
-                    expires_at: true,
                     revoked_at: true,
-                    event: {
-                        select: {
-                            application_deadline: true,
-                        },
-                    },
                 },
             });
 
@@ -123,7 +115,7 @@ router.post('/access/:token/registrations', async (req, res) => {
 
             const now = new Date();
 
-            if (link.revoked_at !== null || link.expires_at <= now) {
+            if (link.revoked_at !== null) {
                 return {
                     status: 410,
                     body: {
@@ -132,30 +124,33 @@ router.post('/access/:token/registrations', async (req, res) => {
                 };
             }
 
-            const eventId =
-                typeof body.eventId === 'string' && body.eventId.trim()
-                    ? body.eventId.trim()
-                    : link.event_id;
-
-// Om det är ett annat event än det ursprungliga,
-// kontrollera att deltagaren redan är registrerad där.
-            if (eventId !== link.event_id) {
-                const participantHasEvent =
-                    await transaction.rideRegistration.findFirst({
-                        where: {
-                            event_id: eventId,
-                            participant_id: link.participant_id,
-                        },
-                    });
-
-                if (!participantHasEvent) {
-                    return {
-                        status: 404,
-                        body: { message: 'Eventet hittades inte.' },
-                    };
-                }
+            if (typeof body.eventId !== 'string' || !body.eventId.trim()) {
+                return {
+                    status: 400,
+                    body: {
+                        message: 'Eventets ID saknas.',
+                    },
+                };
             }
-///////////////////////////////////
+            const eventId = body.eventId.trim();
+
+            const participantHasEvent =
+                await transaction.participantEvent.findUnique({
+                    where: {
+                        participant_id_event_id: {
+                            participant_id: link.participant_id,
+                            event_id: eventId,
+                        },
+                    },
+                });
+
+            if (!participantHasEvent) {
+                return {
+                    status: 404,
+                    body: { message: 'Eventet hittades inte.' },
+                };
+            }
+
             const event = await transaction.event.findUnique({
                 where: { id: eventId },
                 select: {
@@ -164,13 +159,6 @@ router.post('/access/:token/registrations', async (req, res) => {
                     starts_at: true,
                 },
             });
-            /*
-            const event = await transaction.event.findUnique({
-                where: { id: eventId },
-                select: { application_deadline: true },
-            });
-
-             */
 
             if (!event) {
                 return {
@@ -183,6 +171,16 @@ router.post('/access/:token/registrations', async (req, res) => {
                 return {
                     status: 400,
                     body: { message: 'Anmälningstiden har gått ut.' },
+                };
+            }
+
+            // Kontrollera om eventdagen har passerat
+            if (isEventDayPassed(event.starts_at)) {
+                return {
+                    status: 410,
+                    body: {
+                        message: 'Eventet har redan passerat.',
+                    },
                 };
             }
 
@@ -234,7 +232,6 @@ router.post('/access/:token/registrations', async (req, res) => {
                 },
             });
 
-///////////////////////////////
             if (wantsReturnTrip) {
                 let returnTravelOption =
                     await transaction.travelOption.findFirst({
@@ -302,20 +299,15 @@ router.delete('/access/:token/registrations/:registrationId', async (req, res) =
         try {
             const tokenHash = hashToken(token);
 
+            const now = new Date();
+
             const link = await prisma.personalAccessLink.findUnique({
                 where: {
                     token_hash: tokenHash,
                 },
                 select: {
-                    event_id: true,
                     participant_id: true,
-                    expires_at: true,
                     revoked_at: true,
-                    event: {
-                        select: {
-                            application_deadline: true,
-                        },
-                    },
                 },
             });
 
@@ -326,12 +318,7 @@ router.delete('/access/:token/registrations/:registrationId', async (req, res) =
                 return;
             }
 
-            const now = new Date();
-
-            if (
-                link.revoked_at !== null ||
-                link.expires_at <= now
-            ) {
+            if (link.revoked_at !== null) {
                 res.status(410).json({
                     message: 'Den personliga länken gäller inte längre.',
                 });
@@ -359,6 +346,7 @@ router.delete('/access/:token/registrations/:registrationId', async (req, res) =
                 },
                 select: {
                     application_deadline: true,
+                    starts_at: true,
                 },
             });
 
@@ -372,6 +360,13 @@ router.delete('/access/:token/registrations/:registrationId', async (req, res) =
             if (now > event.application_deadline) {
                 res.status(400).json({
                     message: 'Anmälningstiden har gått ut.',
+                });
+                return;
+            }
+
+            if (isEventDayPassed(event.starts_at)) {
+                res.status(410).json({
+                    message: 'Eventet har redan passerat.',
                 });
                 return;
             }
@@ -413,7 +408,9 @@ router.put('/access/:token/registrations/:registrationId', async (req, res) => {
         if (
             !body ||
             typeof body.travelOptionId !== 'string' ||
-            typeof body.role !== 'string'
+            typeof body.role !== 'string' ||
+            typeof body.eventId !== 'string' ||
+            !body.eventId.trim()
         ) {
             res.status(400).json({
                 message: 'Anmälans uppgifter är ogiltiga.',
@@ -423,6 +420,7 @@ router.put('/access/:token/registrations/:registrationId', async (req, res) => {
 
         const travelOptionId = body.travelOptionId.trim();
         const role = body.role;
+        const eventId = body.eventId.trim();
 
         const wantsReturnTrip =
             body.wantsReturnTrip === true;
@@ -487,6 +485,7 @@ router.put('/access/:token/registrations/:registrationId', async (req, res) => {
                 : null;
 
         try {
+            const now = new Date();
             const tokenHash = hashToken(token);
 
             const link =
@@ -495,15 +494,8 @@ router.put('/access/:token/registrations/:registrationId', async (req, res) => {
                         token_hash: tokenHash,
                     },
                     select: {
-                        event_id: true,
                         participant_id: true,
-                        expires_at: true,
                         revoked_at: true,
-                        event: {
-                            select: {
-                                application_deadline: true,
-                            },
-                        },
                     },
                 });
 
@@ -514,12 +506,7 @@ router.put('/access/:token/registrations/:registrationId', async (req, res) => {
                 return;
             }
 
-            const now = new Date();
-
-            if (
-                link.revoked_at !== null ||
-                link.expires_at <= now
-            ) {
+            if (link.revoked_at !== null) {
                 res.status(410).json({
                     message:
                         'Den personliga länken gäller inte längre.',
@@ -527,16 +514,13 @@ router.put('/access/:token/registrations/:registrationId', async (req, res) => {
                 return;
             }
 
-            const eventId =
-                typeof body.eventId === 'string' && body.eventId.trim()
-                    ? body.eventId.trim()
-                    : link.event_id;
-
             const participantHasEvent =
-                await prisma.rideRegistration.findFirst({
+                await prisma.participantEvent.findUnique({
                     where: {
-                        event_id: eventId,
-                        participant_id: link.participant_id,
+                        participant_id_event_id: {
+                            participant_id: link.participant_id,
+                            event_id: eventId,
+                        }
                     },
                 });
 
@@ -566,6 +550,13 @@ router.put('/access/:token/registrations/:registrationId', async (req, res) => {
             if (now > event.application_deadline) {
                 res.status(400).json({
                     message: 'Anmälningstiden har gått ut.',
+                });
+                return;
+            }
+
+            if (isEventDayPassed(event.starts_at)) {
+                res.status(410).json({
+                    message: 'Eventet har redan passerat.',
                 });
                 return;
             }
@@ -602,20 +593,6 @@ router.put('/access/:token/registrations/:registrationId', async (req, res) => {
                 });
                 return;
             }
-
-            /*
-            const returnTravelOption = wantsReturnTrip
-                ? await prisma.travelOption.findFirst({
-                    where: {
-                        event_id: link.event_id,
-                        place_name: travelOption.place_name,
-                        direction: 'FROM_EVENT',
-                    },
-                })
-                : null;
-
-
-             */
 
             await prisma.$transaction(async (transaction) => {
 
@@ -711,12 +688,6 @@ router.put('/access/:token/registrations/:registrationId', async (req, res) => {
                     });
                 }
             });
-
-
-
-
-
-
             res.json({
                 message: 'Anmälan har uppdaterats.',
             });

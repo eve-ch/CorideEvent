@@ -23,7 +23,7 @@ const page = personalEventPath ? (
 ) : myEventsPath ? (
     <MyEventsPage token={myEventsPath[1]} />
 ) : accessPath ? (
-    <PersonalEventPage token={accessPath[1]} />
+    <MyEventsPage token={accessPath[1]} />
 ) : eventPath ? (
     <RegisterPage key={eventPath[1]} shareToken={eventPath[1]} />
 ) : pathname === '/admin' ? (

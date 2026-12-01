@@ -2,138 +2,25 @@
 import { Router } from 'express';
 import { prisma } from '../../prisma';
 import { isValidToken, hashToken } from './participantHelpers';
+import { isEventDayPassed } from '../../dateCheck';
 
 
 const router = Router();
 
-// Flytta hit dina tre befintliga GET-routes.
-// Behåll deras innehåll och svar precis som de är,
-// men använd isValidToken() och hashToken() enligt ovan.
+// GET-routes
 
-
-router.get('/access/:token', async (req, res) => {
-    res.setHeader('Cache-Control', 'no-store');
-
-    const token = req.params.token;
-
-    if (!isValidToken(token)) {
-        res.status(404).json({
-            message: 'Den personliga länken är ogiltig.',
-        });
-        return;
-    }
-
-    try {
-        const tokenHash = hashToken(token);
-
-        const link = await prisma.personalAccessLink.findUnique({
-            where: {
-                token_hash: tokenHash,
-            },
-            select: {
-                participant_id: true,
-                event_id: true,
-                expires_at: true,
-                revoked_at: true,
-                participant: {
-                    select: {
-                        first_name: true,
-                    },
-                },
-                event: {
-                    select: {
-                        name: true,
-                        description: true,
-                        event_location: true,
-                        starts_at: true,
-                        application_deadline: true,
-                        travel_options: {
-                            select: {
-                                id: true,
-                                place_name: true,
-                                departure_time: true,
-                                direction: true,
-                            },
-                            orderBy: {
-                                departure_time: 'asc',
-                            },
-                        },
-                    },
-                },
-            },
-        });
-
-        if (!link) {
-            res.status(404).json({
-                message: 'Den personliga länken är ogiltig.',
-            });
-            return;
-        }
-
-        if (
-            link.revoked_at !== null ||
-            link.expires_at <= new Date()
-        ) {
-            res.status(410).json({
-                message: 'Den personliga länken gäller inte längre.',
-            });
-            return;
-        }
-
-        const registrations = await prisma.rideRegistration.findMany({
-            where: {
-                participant_id: link.participant_id,
-                event_id: link.event_id,
-            },
-            select: {
-                id: true,
-                role: true,
-                offered_seats: true,
-                status: true,
-                travel_option: {
-                    select: {
-                        id: true,
-                        place_name: true,
-                        departure_time: true,
-                        direction: true,
-                    },
-                },
-            },
-            orderBy: {
-                created_at: 'asc',
-            },
-        });
-
-        res.json({
-            firstName: link.participant.first_name,
-            event: link.event,
-            registrations,
-        });
-
-    } catch (error) {
-        console.error('Kunde inte hämta personlig eventsida:', error);
-
-        res.status(500).json({
-            message: 'Kunde inte öppna den personliga sidan.',
-        });
-    }
-});
-
+// Hämtar deltagarens alla event
 router.get('/access/:token/events', async (req, res) => {
-        res.setHeader('Cache-Control', 'no-store');
-
-        const token = req.params.token;
-
+    res.setHeader('Cache-Control', 'no-store');
+    const token = req.params.token;
     if (!isValidToken(token)) {
             res.status(404).json({
                 message: 'Den personliga länken är ogiltig.',
             });
             return;
         }
-
         try {
             const tokenHash = hashToken(token);
-
             const link =
                 await prisma.personalAccessLink.findUnique({
                     where: {
@@ -141,7 +28,6 @@ router.get('/access/:token/events', async (req, res) => {
                     },
                     select: {
                         participant_id: true,
-                        expires_at: true,
                         revoked_at: true,
                         participant: {
                             select: {
@@ -158,10 +44,8 @@ router.get('/access/:token/events', async (req, res) => {
                 return;
             }
 
-            if (
-                link.revoked_at !== null ||
-                link.expires_at <= new Date()
-            ) {
+            // Kontrollera om länken har återkallats
+            if (link.revoked_at !== null) {
                 res.status(410).json({
                     message:
                         'Den personliga länken gäller inte längre.',
@@ -169,11 +53,11 @@ router.get('/access/:token/events', async (req, res) => {
                 return;
             }
 
-            const registrations =
-                await prisma.rideRegistration.findMany({
+            // Hämta deltagarens event via ParticipantEvent
+            const participantEvents =
+                await prisma.participantEvent.findMany({
                     where: {
-                        participant_id:
-                        link.participant_id,
+                        participant_id: link.participant_id,
                     },
                     select: {
                         event: {
@@ -187,38 +71,29 @@ router.get('/access/:token/events', async (req, res) => {
                     },
                 });
 
-            const events = Array.from(
-                new Map(
-                    registrations.map(reg => [
-                        reg.event.id,
-                        reg.event,
-                    ])
-                ).values()
-            );
-
+            // Visa endast event vars eventdag inte har passerat
+            const events = participantEvents
+                .map(item => item.event)
+                .filter(event => !isEventDayPassed(event.starts_at));
             res.json({
-                firstName:
-                link.participant.first_name,
+                firstName: link.participant.first_name,
                 events,
             });
 
         } catch (error) {
-            console.error(
-                'Kunde inte hämta eventlista:',
-                error
-            );
+            console.error('Kunde inte hämta eventlista:', error);
             res.status(500).json({
-                message:
-                    'Kunde inte hämta eventlista.',
+                message: 'Kunde inte hämta eventlista.',
             });
         }
     });
 
-router.get('/access/:token/events/:eventId', async (req, res) => {
-        res.setHeader('Cache-Control', 'no-store');
 
-        const token = req.params.token;
-        const eventId = req.params.eventId;
+// Hämtar detaljer för ett specifikt event
+router.get('/access/:token/events/:eventId', async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    const token = req.params.token;
+    const eventId = req.params.eventId;
 
     if (!isValidToken(token)){
             res.status(404).json({
@@ -228,17 +103,16 @@ router.get('/access/:token/events/:eventId', async (req, res) => {
         }
 
         try {
-            // 1. Omvandla token till hash
+            // Omvandla token till hash
             const tokenHash = hashToken(token);
 
-            // 2. Hämta den personliga länken
+            // Hämta den personliga länken
             const link = await prisma.personalAccessLink.findUnique({
                 where: {
                     token_hash: tokenHash,
                 },
                 select: {
                     participant_id: true,
-                    expires_at: true,
                     revoked_at: true,
                     participant: {
                         select: {
@@ -255,33 +129,32 @@ router.get('/access/:token/events/:eventId', async (req, res) => {
                 return;
             }
 
-            // 3. Kontrollera att länken fortfarande är giltig
-            if (
-                link.revoked_at !== null ||
-                link.expires_at <= new Date()
-            ) {
+            // Kontrollera att länken inte har återkallats
+            if (link.revoked_at !== null) {
                 res.status(410).json({
                     message: 'Den personliga länken gäller inte längre.',
                 });
                 return;
             }
 
-            // 4. Kontrollera att deltagaren är registrerad till eventet
-            const registration = await prisma.rideRegistration.findFirst({
+            // Kontrollera att deltagaren är registrerad till eventet
+            const participantEvent = await prisma.participantEvent.findUnique({
                 where: {
-                    participant_id: link.participant_id,
-                    event_id: eventId,
+                    participant_id_event_id: {
+                        participant_id: link.participant_id,
+                        event_id: eventId,
+                    }
                 },
             });
 
-            if (!registration) {
+            if (!participantEvent) {
                 res.status(404).json({
                     message: 'Eventet hittades inte.',
                 });
                 return;
             }
 
-            // 5. Hämta information om det valda eventet
+            // Hämta information om det valda eventet
             const event = await prisma.event.findUnique({
                 where: {
                     id: eventId,
@@ -313,7 +186,15 @@ router.get('/access/:token/events/:eventId', async (req, res) => {
                 return;
             }
 
-            // 6. Hämta deltagarens alla registreringar till eventet
+            // Kontrollera om eventdagen har passerat
+            if (isEventDayPassed(event.starts_at)) {
+                res.status(410).json({
+                    message: 'Eventet har passerat och är inte längre tillgängligt.',
+                });
+                return;
+            }
+
+            // Hämta deltagarens alla registreringar till eventet
             const registrations = await prisma.rideRegistration.findMany({
                 where: {
                     participant_id: link.participant_id,
@@ -338,7 +219,7 @@ router.get('/access/:token/events/:eventId', async (req, res) => {
                 },
             });
 
-            // 7. Skicka informationen till frontend
+            // Skicka informationen till frontend
             res.json({
                 firstName: link.participant.first_name,
                 event,

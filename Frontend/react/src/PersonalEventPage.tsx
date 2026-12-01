@@ -38,7 +38,7 @@ function formatDate(value: string) {
 
 export default function PersonalEventPage({token,eventId}: {
     token: string;
-    eventId?: string;
+    eventId: string;
 }) {
     const [data, setData] = useState<PersonalEventData | null>(null);
     const [loading, setLoading] = useState(true);
@@ -60,10 +60,7 @@ export default function PersonalEventPage({token,eventId}: {
             setData(null);
 
             try {
-                const url = eventId
-                    ? `/api/events/access/${encodeURIComponent(token)}/events/${eventId}`
-                    : `/api/events/access/${encodeURIComponent(token)}`;
-
+                const url = `/api/events/access/${encodeURIComponent(token)}/events/${encodeURIComponent(eventId)}`;
                 const response = await fetch(url, {
                     signal: controller.signal,
                     cache: 'no-store',
@@ -71,23 +68,21 @@ export default function PersonalEventPage({token,eventId}: {
 
                 if (!response.ok) {
                     if (response.status === 404) {
-                        throw new Error('Den personliga länken är ogiltig.');
+                        throw new Error('Eventet kunde inte hittas eller är inte tillgängligt via din personliga länk.');
                     }
-
                     if (response.status === 410) {
                         throw new Error(
-                            'Den personliga länken gäller inte längre.'
+                            'Eventet eller den personliga länken gäller inte längre.'
                         );
                     }
-
                     throw new Error('Kunde inte hämta din eventsida.');
                 }
 
                 const result: PersonalEventData = await response.json();
-
                 if (!controller.signal.aborted) {
                     setData(result);
                 }
+
             } catch (error) {
                 if (!controller.signal.aborted) {
                     setError(
@@ -120,8 +115,6 @@ export default function PersonalEventPage({token,eventId}: {
 
     return (
         <ParticipantPage
-            token={token}
-            showMyEvents={outboundRegistrations.length > 0}
             firstName={!loading && !error && data ? data.firstName : undefined}
             event={!loading && !error && data ? data.event : undefined}
         >

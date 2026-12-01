@@ -14,7 +14,7 @@ type ParticipantFormProps = {
     onCreated: () => void;
     onCancel: () => void;
 
-    eventId?: string;
+    eventId: string;
     registrationId?: string;
     initialRole?: string;
     initialTravelOptionId?: string;
