@@ -8,7 +8,8 @@
     "dev": "tsx watch Backend/src/server.ts",
     "build": "npm --prefix Frontend/react run build",
     "setup-account": "tsx Backend/scripts/createTestOrganizer.ts",
-    "test:unit": "tsx --test tests/unit-tests/*.test.ts"
+    "test:unit": "tsx --test tests/unit-tests/*.test.ts",
+    "test:integration": "tsx --test --test-concurrency=1 tests/integration/*.test.ts"
   },
   "repository": {
     "type": "git",
