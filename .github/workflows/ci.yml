@@ -17,6 +17,7 @@ jobs:
 
     env:
       DATABASE_URL: "file:./ci.db"
+      ACCESS_TOKEN_ENCRYPTION_KEY: "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
 
     steps:
       - name: Check out code
@@ -53,6 +54,4 @@ jobs:
         run: npm run build
 
       - name: Run integration tests
-        run: npm run test:integration
-        env:
-          ACCESS_TOKEN_ENCRYPTION_KEY: "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+        run: npm run integration:test
