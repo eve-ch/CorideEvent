@@ -178,9 +178,6 @@ export default function PersonalEventPage({token,eventId}: {
                                 );
                                 setReload(v => v + 1);
                             }}
-                            onCancel={() => {
-                                setEditingRegistration(null);
-                            }}
                         />
                     </article>
                 ) : outboundRegistrations.length > 0 ? (
@@ -364,9 +361,6 @@ export default function PersonalEventPage({token,eventId}: {
                                         'Din samåkningsanmälan har sparats.'
                                     );
                                     setReload(value => value + 1);
-                                }}
-                                onCancel={() => {
-                                    setRegistrationMessage('');
                                 }}
                             />
                         </article>
