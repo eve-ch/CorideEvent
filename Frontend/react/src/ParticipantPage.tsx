@@ -35,7 +35,7 @@ function ParticipantPage({token, firstName, event, children,}: ParticipantPagePr
             </header>
 
             <div className="page-title">
-                <h1>Anmäl till event</h1>
+                <h1>Anmälan till event</h1>
             </div>
 
             <main>

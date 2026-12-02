@@ -60,7 +60,7 @@ registerRoutes.post(
                 },
                 select: {
                     id: true,
-                    starts_at: true,
+                    application_deadline: true,
                 },
             });
 
@@ -71,26 +71,10 @@ registerRoutes.post(
                 return;
             }
 
-            // Hämtar eventets datum
-            const eventDate = new Intl.DateTimeFormat('sv-SE', {
-                timeZone: 'Europe/Stockholm',
-                year: 'numeric',
-                month: '2-digit',
-                day: '2-digit',
-            }).format(event.starts_at);
-
-            // Hämtar dagens datum
-            const today = new Intl.DateTimeFormat('sv-SE', {
-                timeZone: 'Europe/Stockholm',
-                year: 'numeric',
-                month: '2-digit',
-                day: '2-digit',
-            }).format(new Date());
-
-            // Om dagens datum är senare än eventets datum nekas åtkosmt
-            if (today > eventDate) {
+            // Kontrollera om anmälningstiden har gått ut
+            if (new Date() >= event.application_deadline) {
                 res.status(410).json({
-                    message: 'Åtkomsten till eventet har upphört.',
+                    message: 'Anmälningstiden har gått ut.',
                 });
                 return;
             }
