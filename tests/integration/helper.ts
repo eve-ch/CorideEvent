@@ -15,6 +15,8 @@ const baseUrl = 'http://127.0.0.1:3001';
 const email = 'integration-test@example.com';
 const password = 'TestPassword123!';
 
+
+let testDatabaseUrl = '';
 let directory: string | undefined; //sökväg till en tillfällig mapp
 let prisma: PrismaClient | undefined; //prisma klienten för testdatabasen
 let server: ChildProcess | undefined; //en backendprocess
@@ -50,6 +52,7 @@ before(async () => {
         .replace(/\\/g, '/');
 
     const databaseUrl = `file:${databaseFile}`;
+    testDatabaseUrl = databaseUrl;
 
     const testEnvironment = {
         ...process.env,
@@ -326,6 +329,11 @@ export async function createParticipantAccess(
         token,
         participant,
     };
+}
+
+export function getTestDatabaseUrl(): string {
+    assert.ok(testDatabaseUrl, 'Testdatabasen måste vara initierad.');
+    return testDatabaseUrl;
 }
 
 export {

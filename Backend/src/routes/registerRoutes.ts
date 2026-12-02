@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { prisma } from '../prisma';
 import { randomBytes, createHash } from 'node:crypto';
-import { encryptToken, decryptToken } from '../tokenEncryption';
+import { calculateAccessLinkExpiry } from '../validation-and-services/accessLinkValidation';
 
 export const registerRoutes = Router();
 

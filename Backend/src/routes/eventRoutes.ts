@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { prisma } from '../prisma';
 import { randomUUID } from 'node:crypto';
-import { validateEvent } from '../validation/eventValidation';
+import { validateEvent } from '../validation-and-services/eventValidation';
 
 export const eventRoutes = Router();
 

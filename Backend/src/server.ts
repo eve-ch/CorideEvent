@@ -105,5 +105,10 @@ async function checkMatchings() {
 }
 
 //anropa direkt och sedan varje sekund så att matchning sker automatiskt när deadline passeras
-void checkMatchings();
-setInterval(() => {void checkMatchings();}, 60_000);
+if (process.env.NODE_ENV !== 'test') {
+    void checkMatchings();
+
+    setInterval(() => {
+        void checkMatchings();
+    }, 60_000);
+}
