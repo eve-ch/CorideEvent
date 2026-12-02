@@ -108,8 +108,7 @@ function ParticipantStartForm({
             <h2>{eventName}</h2>
 
             <p>
-                Ange dina uppgifter för att
-                fortsätta anmälan.
+                Ange dina uppgifter för att registrera dig.
             </p>
 
             <div>

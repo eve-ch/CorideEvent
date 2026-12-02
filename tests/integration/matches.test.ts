@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
+import { encryptToken } from '../../Backend/src/tokenEncryption';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import path from 'node:path';
 import {baseUrl, email, login, prisma, getTestDatabaseUrl,} from './helper';
@@ -285,14 +286,18 @@ test('[ID: API-T17, Krav: 3.2.8] driver retrieves matched passengers contact inf
         .update(token)
         .digest('hex');
 
+    await prisma.participantEvent.create({
+        data: {
+            participant_id: driver.participant.id,
+            event_id: event.id,
+        },
+    });
+
     await prisma.personalAccessLink.create({
         data: {
-            event_id: event.id,
             participant_id: driver.participant.id,
             token_hash: tokenHash,
-            expires_at: new Date(
-                event.starts_at.getTime() + 7 * day
-            ),
+            encrypted_token: encryptToken(token),
         },
     });
 
