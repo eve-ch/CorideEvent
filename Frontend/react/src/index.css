@@ -14,3 +14,205 @@ input,
 textarea {
   font: inherit;
 }
+
+/* Deltagarsidans header */
+.participant-page-header {
+  position: relative;
+  justify-content: space-between;
+}
+
+.participant-page-header .my-events-title {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  width: auto;
+  padding: 12px 22px;
+  border: none;
+  border-radius: 30px;
+  background: #eaf6fd;
+  color: #198bc3;
+  font-size: 18px;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.participant-page-header .logo {
+  z-index: 1;
+}
+
+.participant-page-header .organizer-label {
+  z-index: 1;
+}
+
+/* "Mina event" sidan*/
+.my-events-header .my-events-page-title {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 12px 22px;
+  border-radius: 30px;
+  background: #eaf6fd;
+  color: #198bc3;
+  font-size: 18px;
+  white-space: nowrap;
+}
+
+.my-events-header .logo {
+  z-index: 1;
+}
+
+/* Lite mer utrymme runt eventkorten */
+.my-events-main {
+  padding: 24px 32px;
+}
+
+.my-events-main .event-card {
+  margin-left: 8px;
+  margin-right: 8px;
+}
+
+.back-button-container {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 24px;
+}
+
+.back-button-container .secondary-button {
+  width: 100%;
+  background: #e1f0f9;
+  color: #187eaf;
+  text-align: center;
+}
+
+
+
+.match-page {
+  background: #ffffff;
+  padding: 28px;
+  border: none;
+  border-radius: 30px;
+  margin: 24px 0;
+  color: #163443;
+}
+
+/* Rubrik och status */
+.match-page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.match-page-header h2 {
+  margin: 0;
+  color: #163443;
+}
+
+/* Statusetikett */
+.match-status {
+  display: inline-block;
+  padding: 8px 16px;
+  border-radius: 30px;
+  font-size: 0.9rem;
+  font-weight: 700;
+  white-space: nowrap;
+  margin: 0;
+}
+
+.match-status.confirmed {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.match-status.pending {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.match-status.not-found {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+/* Resinformationen – samma vita yta */
+.matched-carpool {
+  background: transparent;
+  padding: 0;
+  margin-top: 20px;
+  border: none;
+  border-radius: 0;
+  color: #163443;
+}
+
+.event-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  width: 100%;
+}
+
+.event-card-header h2 {
+  margin: 0;
+  flex: 1;
+}
+
+.event-card-header .match-status {
+  flex-shrink: 0;
+  margin-left: auto;
+}
+
+/* Underrubriker ska vara grå */
+.travel-label {
+  color: #647d8a;
+}
+
+.match-direction-buttons {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.match-direction-buttons button {
+  flex: 1;
+  padding: 12px 20px;
+  border: 1px solid #c5d8e2;
+  border-radius: 25px;
+  background: #eaf6fd;
+  color: #647d8a;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.match-direction-buttons button.active {
+  background: #198bc3;
+  color: #ffffff;
+  border-color: #198bc3;
+}
+
+.travel-info-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.travel-info-header p {
+  margin: 0;
+}
+
+.match-status.confirmed {
+  background: #d9f2df;
+  color: #237a3b;
+  padding: 6px 14px;
+  border-radius: 20px;
+  font-weight: 700;
+  font-size: 14px;
+}
+
+@media (max-width: 500px) {
+  .match-direction-buttons {
+    flex-direction: column;
+  }
+}

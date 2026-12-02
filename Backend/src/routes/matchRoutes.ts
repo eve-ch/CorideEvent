@@ -1,9 +1,11 @@
 import {Router} from 'express';
 export const matchRoutes = Router();
 import { prisma } from '../prisma';
-import {isValidAccessToken, isAccessLinkExpired, calculateAccessLinkExpiry,} from '../validation-and-services/accessLinkValidation';
+import { isValidAccessToken } from '../validation-and-services/accessLinkValidation';
 import { createHash } from 'node:crypto';
+import { isEventDayPassed } from '../dateCheck';
 import {matchMaking, type MatchedCarpool} from '../validation-and-services/matchingAlgorithm';
+
 
 
 //------------------ROUTES---------------------------------
@@ -110,12 +112,6 @@ matchRoutes.get(
                 return;
             }
 
-            //Kan behöva ändras när gemensam länk införs?
-            if (isAccessLinkExpired(link, new Date())) {
-                res.status(410).json({message: 'Den personliga länken har upphört att gälla.',});
-                return;
-            }
-
             const event = await prisma.event.findUnique({
                 where: {id: eventId,},
                 select: {starts_at: true, matching_status: true,},
@@ -126,7 +122,7 @@ matchRoutes.get(
                 return;
             }
 
-            if (calculateAccessLinkExpiry(event.starts_at) <= new Date()) {
+            if (isEventDayPassed(event.starts_at)) {
                 res.status(410).json({message: 'Åtkomsten till eventet har upphört.',});
                 return;
             }

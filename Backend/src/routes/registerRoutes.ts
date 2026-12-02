@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { prisma } from '../prisma';
 import { randomBytes, createHash } from 'node:crypto';
+import { encryptToken, decryptToken} from '../tokenEncryption';
 import { calculateAccessLinkExpiry } from '../validation-and-services/accessLinkValidation';
 
 export const registerRoutes = Router();
@@ -70,25 +71,31 @@ registerRoutes.post(
                 return;
             }
 
-            // Tillfällig tolkning: sju dygn efter eventets start.
-            const expiresAt = calculateAccessLinkExpiry(event.starts_at);
+            // Hämtar eventets datum
+            const eventDate = new Intl.DateTimeFormat('sv-SE', {
+                timeZone: 'Europe/Stockholm',
+                year: 'numeric',
+                month: '2-digit',
+                day: '2-digit',
+            }).format(event.starts_at);
 
-            if (expiresAt <= new Date()) {
+            // Hämtar dagens datum
+            const today = new Intl.DateTimeFormat('sv-SE', {
+                timeZone: 'Europe/Stockholm',
+                year: 'numeric',
+                month: '2-digit',
+                day: '2-digit',
+            }).format(new Date());
+
+            // Om dagens datum är senare än eventets datum nekas åtkosmt
+            if (today > eventDate) {
                 res.status(410).json({
                     message: 'Åtkomsten till eventet har upphört.',
                 });
                 return;
             }
 
-            // Själva token används i länken.
-            const token = randomBytes(32).toString('hex');
-
-            // Bara hashen sparas i databasen.
-            const tokenHash = createHash('sha256')
-                .update(token)
-                .digest('hex');
-
-            await prisma.$transaction(async transaction => {
+            const result = await prisma.$transaction(async transaction => {
                 const participant = await transaction.participant.upsert({
                     where: {
                         email,
@@ -101,22 +108,60 @@ registerRoutes.post(
                     },
                 });
 
-                await transaction.personalAccessLink.create({
-                    data: {
-                        event_id: event.id,
+                // Koppla deltagaren till eventet
+                await transaction.participantEvent.upsert({
+                    where: {
+                        participant_id_event_id: {
+                            participant_id: participant.id,
+                            event_id: event.id,
+                        },
+                    },
+                    update: {},
+                    create: {
                         participant_id: participant.id,
-                        token_hash: tokenHash,
-                        expires_at: expiresAt,
+                        event_id: event.id,
                     },
                 });
+
+                // Kontrollera om deltagaren redan har en personlig länk
+                let personalLink = await transaction.personalAccessLink.findUnique({
+                    where: {
+                        participant_id: participant.id,
+                    },
+                });
+
+                let token: string;
+
+                if (personalLink) {
+                    // Återanvänd den befintliga länken
+                    token = decryptToken(personalLink.encrypted_token);
+                } else {
+                    // Skapa en ny token
+                    token = randomBytes(32).toString('hex');
+
+                    const tokenHash = createHash('sha256')
+                        .update(token)
+                        .digest('hex');
+
+                    const encryptedToken = encryptToken(token);
+
+                    await transaction.personalAccessLink.create({
+                        data: {
+                            participant_id: participant.id,
+                            token_hash: tokenHash,
+                            encrypted_token: encryptedToken,
+                        },
+                    });
+                }
+
+                return { token };
             });
 
             res.setHeader('Cache-Control', 'no-store');
 
             res.status(201).json({
-                message: 'En personlig testlänk har skapats.',
-                accessPath: `/access/${token}`,
-                expiresAt: expiresAt.toISOString(),
+                message: 'Din personliga länk har skapats.',
+                accessPath: `/access/${result.token}`,
             });
         } catch (error) {
             console.error('Kunde inte skapa personlig länk:', error);

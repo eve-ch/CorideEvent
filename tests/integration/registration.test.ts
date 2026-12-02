@@ -3,8 +3,10 @@ import assert from 'node:assert/strict';
 import {baseUrl, prisma, createParticipantAccess,} from './helper';
 import type {RideRegistration, Participant,} from '@prisma/client';
 
+
 async function submitRegistration(
     token: string,
+    eventId: string,
     travelOptionId: string,
     role: 'DRIVER' | 'PASSENGER',
     offeredSeats?: number
@@ -17,6 +19,7 @@ async function submitRegistration(
                 'Content-Type': 'application/json',
             },
             body: JSON.stringify({
+                eventId,
                 travelOptionId,
                 role,
                 offeredSeats,
@@ -24,6 +27,7 @@ async function submitRegistration(
         }
     );
 }
+
 
 test('[ID: API-T9, Krav: 3.2.2, 3.2.3, 3.2.6, 3.2.14] creates driver and passenger registrations', async () => {
     assert.ok(prisma);
@@ -33,6 +37,7 @@ test('[ID: API-T9, Krav: 3.2.2, 3.2.3, 3.2.6, 3.2.14] creates driver and passeng
 
         const response = await submitRegistration(
             fixture.token,
+            fixture.event.id,
             fixture.travelOption.id,
             role,
             role === 'DRIVER' ? 3 : undefined
@@ -61,6 +66,7 @@ test('[ID: API-T10, Krav: 3.2.11, 3.4.5] retrieves the participant’s saved reg
 
     const createdResponse = await submitRegistration(
         fixture.token,
+        fixture.event.id,
         fixture.travelOption.id,
         'DRIVER',
         3
@@ -72,6 +78,7 @@ test('[ID: API-T10, Krav: 3.2.11, 3.4.5] retrieves the participant’s saved reg
 
     const otherCreated = await submitRegistration(
         other.token,
+        other.event.id,
         other.travelOption.id,
         'PASSENGER'
     );
@@ -79,7 +86,7 @@ test('[ID: API-T10, Krav: 3.2.11, 3.4.5] retrieves the participant’s saved reg
     assert.equal(otherCreated.status, 201);
 
     const response = await fetch(
-        `${baseUrl}/api/events/access/${fixture.token}`
+        `${baseUrl}/api/events/access/${fixture.token}/events/${fixture.event.id}`
     );
 
     assert.equal(response.status, 200);
@@ -107,6 +114,7 @@ test('[ID: API-T11, Krav: 3.2.13 a] edits a registration before deadline', async
 
     const createdResponse = await submitRegistration(
         fixture.token,
+        fixture.event.id,
         fixture.travelOption.id,
         'PASSENGER'
     );
@@ -131,6 +139,7 @@ test('[ID: API-T11, Krav: 3.2.13 a] edits a registration before deadline', async
                 'Content-Type': 'application/json',
             },
             body: JSON.stringify({
+                eventId: fixture.event.id,
                 travelOptionId: anotherOption.id,
                 role: 'DRIVER',
                 offeredSeats: 4,
@@ -151,7 +160,7 @@ test('[ID: API-T11, Krav: 3.2.13 a] edits a registration before deadline', async
 
     // Kontrollera att ändringen även kan hämtas genom API:et.
     const pageResponse = await fetch(
-        `${baseUrl}/api/events/access/${fixture.token}`
+        `${baseUrl}/api/events/access/${fixture.token}/events/${fixture.event.id}`
     );
 
     assert.equal(pageResponse.status, 200);
@@ -175,6 +184,7 @@ test('[ID: API-T12, Krav: 3.2.13 b] deletes a registration before deadline', asy
 
     const createdResponse = await submitRegistration(
         fixture.token,
+        fixture.event.id,
         fixture.travelOption.id,
         'PASSENGER'
     );
@@ -198,7 +208,7 @@ test('[ID: API-T12, Krav: 3.2.13 b] deletes a registration before deadline', asy
     assert.equal(saved, null);
 
     const pageResponse = await fetch(
-        `${baseUrl}/api/events/access/${fixture.token}`
+        `${baseUrl}/api/events/access/${fixture.token}/events/${fixture.event.id}`
     );
 
     assert.equal(pageResponse.status, 200);
@@ -214,6 +224,7 @@ test('[ID: API-T13, Krav: 3.2.9] denies editing and deletion after deadline', as
 
     const createdResponse = await submitRegistration(
         fixture.token,
+        fixture.event.id,
         fixture.travelOption.id,
         'PASSENGER'
     );
@@ -244,6 +255,7 @@ test('[ID: API-T13, Krav: 3.2.9] denies editing and deletion after deadline', as
             'Content-Type': 'application/json',
         },
         body: JSON.stringify({
+            eventId: fixture.event.id,
             travelOptionId: fixture.travelOption.id,
             role: 'DRIVER',
             offeredSeats: 4,
@@ -317,6 +329,7 @@ test(
         participants.map(participant =>
             submitRegistration(
                 participant.token,
+                fixture.event.id,
                 fixture.travelOption.id,
                 'PASSENGER'
             )
