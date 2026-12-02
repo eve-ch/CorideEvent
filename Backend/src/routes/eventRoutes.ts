@@ -39,7 +39,6 @@ eventRoutes.get('/', async (_req, res) => {
         });
     }
 });
-
 eventRoutes.post('/', async (req, res) => {
     const body = req.body;
 
@@ -127,89 +126,95 @@ eventRoutes.post('/', async (req, res) => {
     }
 });
 eventRoutes.put('/:id', async(req, res) => {
-    const body = req.body;
+    const {name,
+        description,
+        eventLocation,
+        startsAt,
+        applicationDeadline,
+    } = req.body;
 
     try{
         const organizer = await getTestOrganizer();
 
-        const existingEvent = await prisma.event.findFirst({
+        const event = await prisma.event.findFirst({
             where: {
                 id: req.params.id,
                 organizer_id: organizer.id,
             },
+            select:{
+                id:true,
+            },
         });
 
-        if (!existingEvent) {
+        if (!event) {
             res.status(404).json({
-                message: 'Eventet hittades inte.',
-            });
+                message: 'Eventet hittades inte.',});
             return;
         }
 
         const updatedEvent = await prisma.event.update({
             where: {
-                id: req.params.id,
+                id: event.id,
             },
             data: {
-                name: body.name,
-                description: body.description || null,
-                event_location: body.eventLocation,
-                starts_at: new Date(body.startsAt),
-                application_deadline: new Date(
-                    body.applicationDeadline
-                ),
+                name,
+                description: description || null,
+                event_location: eventLocation,
+                starts_at: new Date(startsAt),
+                application_deadline: new Date(applicationDeadline),
             },
         });
 
         res.json(updatedEvent);
     } catch(error){
         console.error(
-            'Kunde inte uppdatera event:',
-            error
-        );
+            'Kunde inte uppdatera event:', error);
 
         res.status(500).json({
-            message: 'Kunde inte uppdatera event.',
-        });
+            message: 'Kunde inte uppdatera event.',});
     }
 });
 eventRoutes.delete('/:id', async(req, res) => {
     try{
         const organizer = await getTestOrganizer();
+
         const event = await prisma.event.findFirst({
             where: {
                 id: req.params.id,
                 organizer_id: organizer.id,
             },
+            select:{
+                id:true,
+            },
         });
         if (!event) {
             res.status(404).json({
-                message: 'Eventet hittades inte.',
-            })
+                message: 'Eventet hittades inte.',})
             return;
         }
-        await prisma.$transaction(async  transaction => {
-            await transaction.rideRegistration.deleteMany({
+        await prisma.$transaction([
+            prisma.rideRegistration.deleteMany({
                 where: {
                     event_id: event.id,
                 },
-            });
-            await transaction.personalAccessLink.deleteMany({
+            }),
+            prisma.personalAccessLink.deleteMany({
                 where: {
                     event_id: event.id,
                 },
-            });
-            await transaction.travelOption.deleteMany({
+            }),
+            prisma.travelOption.deleteMany({
                 where: {
                     event_id: event.id,
                 },
-            });
-            await transaction.event.delete({
+            }),
+            prisma.event.delete({
                 where: {
                     id: event.id,
                 },
-            });
-        });
+            }),
+        ]);
+
         res.status(204).send();
     } catch(error){
         console.error('Kunde inte ta bort event:', error);

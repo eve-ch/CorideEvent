@@ -1,12 +1,29 @@
 import { useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 
+type EditableEvent = {
+    id: string;
+    name: string;
+    description: string | null;
+    event_location: string;
+    starts_at: string;
+    application_deadline: string;
+};
 type EventFormProps = {
-    onCreated: () => void;
+    event?: EditableEvent;
+    onSaved: () => void;
     onCancel: () => void;
 };
 
-function EventForm({ onCreated, onCancel }: EventFormProps) {
+function localDateTime(value: string){
+    const date = new Date(value);
+
+    const localDate= new Date(date.getTime()- date.getTimezoneOffset() * 60_000);
+
+    return localDate.toISOString().slice(0,16);
+}
+
+function EventForm({ event, onSaved, onCancel }: EventFormProps) {
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState('');
     const submitting = useRef(false);
@@ -14,7 +31,7 @@ function EventForm({ onCreated, onCancel }: EventFormProps) {
     async function handleSubmit(e: FormEvent<HTMLFormElement>) {
         e.preventDefault();
 
-        if (submitting.current) return;
+        if (submitting.current){return;}
 
         setError('');
 
@@ -22,9 +39,7 @@ function EventForm({ onCreated, onCancel }: EventFormProps) {
         const name = String(form.get('name') ?? '').trim();
         const location = String(form.get('eventLocation') ?? '').trim();
         const starts = new Date(String(form.get('startsAt')));
-        const deadline = new Date(
-            String(form.get('applicationDeadline'))
-        );
+        const deadline = new Date(String(form.get('applicationDeadline')));
 
         if (!name || !location) {
             setError('Ange eventnamn och plats.');
@@ -40,9 +55,7 @@ function EventForm({ onCreated, onCancel }: EventFormProps) {
         }
 
         if (starts <= new Date() || deadline > starts) {
-            setError(
-                'Starten måste vara i framtiden och sista anmälan senast vid starten.'
-            );
+            setError('Starten måste vara i framtiden och sista anmälan senast vid starten.');
             return;
         }
 
@@ -50,9 +63,11 @@ function EventForm({ onCreated, onCancel }: EventFormProps) {
         setSaving(true);
 
         try {
-            const response = await fetch('/api/events', {
-                method: 'POST',
-                headers: {
+            const url = event ?  `/api/events/${encodeURIComponent(event.id)}` : '/api/events/';
+               const  method = event ? 'PUT' : 'POST';
+               const response= await fetch(url, {
+                   method,
+                   headers: {
                     'Content-Type': 'application/json',
                 },
                 body: JSON.stringify({
@@ -72,7 +87,7 @@ function EventForm({ onCreated, onCancel }: EventFormProps) {
                 return;
             }
 
-            onCreated();
+            onSaved();
         } catch {
             setError(
                 'Kunde inte bekräfta sparandet. Kontrollera eventlistan innan du försöker igen.'
@@ -92,6 +107,7 @@ function EventForm({ onCreated, onCancel }: EventFormProps) {
                     name="name"
                     required
                     maxLength={200}
+                    defaultValue={event?.name ?? ''}
                     placeholder="T.ex. Sigtuna Folkbildningsgala"
                 />
             </div>
@@ -103,6 +119,7 @@ function EventForm({ onCreated, onCancel }: EventFormProps) {
                     name="eventLocation"
                     required
                     maxLength={300}
+                    defaultValue={event?.event_location ??''}
                     placeholder="Adress eller platsnamn"
                 />
             </div>
@@ -114,6 +131,7 @@ function EventForm({ onCreated, onCancel }: EventFormProps) {
                     name="startsAt"
                     type="datetime-local"
                     required
+                    defaultValue={ event? localDateTime(event.starts_at): ''}
                 />
             </div>
 
@@ -126,6 +144,7 @@ function EventForm({ onCreated, onCancel }: EventFormProps) {
                     name="applicationDeadline"
                     type="datetime-local"
                     required
+                    defaultValue={event ? localDateTime(event.application_deadline) : ''}
                 />
             </div>
 
@@ -135,6 +154,7 @@ function EventForm({ onCreated, onCancel }: EventFormProps) {
                     id="description"
                     name="description"
                     maxLength={5000}
+                    defaultValue={event?.description ?? ''}
                     placeholder="Beskriv eventet kort"
                 />
             </div>
@@ -150,7 +170,7 @@ function EventForm({ onCreated, onCancel }: EventFormProps) {
                 type="submit"
                 disabled={saving}
             >
-                {saving ? 'Sparar...' : 'Skapa event'}
+                {saving ? 'Sparar...' : event? 'Spara ändringar' : 'Skapa event'}
             </button>
 
             <button
