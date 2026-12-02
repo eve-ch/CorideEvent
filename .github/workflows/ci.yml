@@ -54,4 +54,4 @@ jobs:
         run: npm run build
 
       - name: Run integration tests
-        run: npm run integration:test
+        run: npm run test:integration
