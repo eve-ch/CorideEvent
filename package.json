@@ -20,6 +20,7 @@
   },
   "homepage": "https://github.com/eve-ch/CorideEvent#readme",
   "devDependencies": {
+    "@playwright/test": "^1.65.2",
     "@prisma/client": "^6.19.3",
     "@types/express": "^5.0.6",
     "@types/node": "^26.6.11",

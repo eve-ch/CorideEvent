@@ -32,3 +32,8 @@ replay_pid*
 .devin/
 
 node_modules/
+
+# Playwright test results
+test-results/
+playwright-report/
+blob-report/
