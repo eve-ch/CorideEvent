@@ -2,6 +2,7 @@ import {useEffect, useState} from 'react';
 import ParticipantForm from './ParticipantForm';
 import type {TravelOptionData} from './ParticipantForm';
 import ParticipantPage from './ParticipantPage';
+import MatchPage from "./MatchPage";
 
 type RegistrationData = {
     id: string;
@@ -140,7 +141,13 @@ export default function PersonalEventPage({token,eventId}: {
 
             {!loading && !error && data && (
                 <>
-                {editingRegistration ? (
+                    {/* Matchningsinformation för det specifika eventet */}
+                    <MatchPage
+                        token={token}
+                        eventId={eventId}
+                    />
+
+                    {editingRegistration ? (
                     <article className="event-card">
                         <h2>Redigera anmälan</h2>
 

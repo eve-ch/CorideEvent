@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import MatchPage from "./MatchPage";
 
 type EventSummary = {
     id: string;
@@ -148,7 +149,16 @@ export default function MyEventsPage({
                 ) : (
                     data?.events.map(event => (
                         <article key={event.id} className="event-card">
-                            <h2>{event.name}</h2>
+                            <div className="event-card-header">
+                                <h2>{event.name}</h2>
+
+                                <MatchPage
+                                    token={token}
+                                    eventId={event.id}
+                                    compact
+                                />
+                            </div>
+
                             <p>{event.event_location}</p>
                             <p>{formatDate(event.starts_at)}</p>
 

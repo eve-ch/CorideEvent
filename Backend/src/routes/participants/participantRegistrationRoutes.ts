@@ -238,6 +238,7 @@ router.post('/access/:token/registrations', async (req, res) => {
                         where: {
                             event_id: eventId,
                             direction: 'FROM_EVENT',
+                            place_name: travelOption.place_name,
                         },
                     });
 
@@ -246,7 +247,7 @@ router.post('/access/:token/registrations', async (req, res) => {
                         await transaction.travelOption.create({
                             data: {
                                 event_id: eventId,
-                                place_name: event.event_location,
+                                place_name: travelOption.place_name,
                                 departure_time: new Date(
                                     event.starts_at.getTime() + 4 * 60 * 60 * 1000
                                 ),
@@ -628,6 +629,7 @@ router.put('/access/:token/registrations/:registrationId', async (req, res) => {
                             where: {
                                 event_id: eventId,
                                 direction: 'FROM_EVENT',
+                                place_name: travelOption.place_name,
                             },
                         });
 
@@ -637,7 +639,7 @@ router.put('/access/:token/registrations/:registrationId', async (req, res) => {
                             await transaction.travelOption.create({
                                 data: {
                                     event_id: eventId,
-                                    place_name: event.event_location,
+                                    place_name: travelOption.place_name,
                                     departure_time: new Date(
                                         event.starts_at.getTime() + 4 * 60 * 60 * 1000
                                     ),
