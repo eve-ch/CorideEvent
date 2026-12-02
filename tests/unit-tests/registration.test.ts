@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { validateRegistration } from '../../Backend/src/validation/registrationValidation';
+import { validateRegistration } from '../../Backend/src/validation-and-services/registrationValidation';
 
 
 test('[ID: U-T17, Krav: 3.2.2, 3.2.14] accepts a driver with valid seats', () => {
