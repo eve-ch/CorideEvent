@@ -219,9 +219,8 @@ async function login(): Promise<string> {
 //Returnera ett event-objekt med giltiga uppgifter
 function validEventBody() {
     const startsAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
-    const deadline = new Date(
-        startsAt.getTime() - 24 * 60 * 60 * 1000
-    );
+    const deadline = new Date(startsAt.getTime() - 24 * 60 * 60 * 1000);
+    const departureTime = new Date(startsAt.getTime() - 60 *60 * 1000);
 
     return {
         name: 'Integrationstest',
@@ -229,6 +228,10 @@ function validEventBody() {
         description: 'Ett event för integrationstester.',
         startsAt: startsAt.toISOString(),
         applicationDeadline: deadline.toISOString(),
+        travelOptions: [{
+            placeName: 'Teststartplats',
+            departureTime: departureTime.toISOString(),
+        },],
     };
 }
 
@@ -269,16 +272,15 @@ export async function createParticipantAccess(
     const event = await createEvent(cookie, body);
 
     // Skapa testets resealternativ direkt i testdatabasen.
-    const travelOption = await prisma.travelOption.create({
-        data: {
+    // Hämta resealternativet som skapades tillsammans med eventet.
+    const travelOption = await prisma.travelOption.findFirst({
+        where: {
             event_id: event.id,
-            place_name: 'Teststartplats',
-            departure_time: new Date(
-                Date.parse(body.startsAt) - 60 * 60 * 1000
-            ),
             direction: 'TO_EVENT',
         },
     });
+
+    assert.ok(travelOption);
 
     //skapa deltagare och personlig länk
     const participantEmail =

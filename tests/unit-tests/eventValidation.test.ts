@@ -2,6 +2,13 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { validateEvent } from '../../Backend/src/validation-and-services/eventValidation';
 
+const validTravelOptions = [
+    {
+        placeName: 'Helsingborg C',
+        departureTime: '2026-02-01T10:00:00Z',
+    },
+];
+
 //Dessa test testar validering i eventValidation.ts
 //I varje test anges test id, tex U-T1 och vilka krav det testar, eller delar av dem.
 
@@ -15,6 +22,7 @@ test('[ID: U-T1, Krav: 3.1.3 a, 3.3.2 a] rejects an empty or blank event name', 
             description: 'En mässa på campus.',
             startsAt: '2026-02-01T12:00:00Z',
             applicationDeadline: '2026-01-25T12:00:00Z',
+            travelOptions: validTravelOptions,
         };
 
         // Kör validerings-funktionen
@@ -39,6 +47,7 @@ test('[ID: U-T2, Krav: 3.1.3, 3.1.8, 3.3.2] accepts valid event data', () => {
         description: 'En mässa på campus.',
         startsAt: '2026-02-01T12:00:00Z',
         applicationDeadline: '2026-01-25T12:00:00Z',
+        travelOptions: validTravelOptions,
     };
 
     //Kör validering
@@ -64,6 +73,7 @@ test('[ID: U-T3, Krav: 3.1.3 b, 3.3.2 e] rejects blank event locations', () => {
             description: 'En mässa på campus.',
             startsAt: '2026-02-01T12:00:00Z',
             applicationDeadline: '2026-01-25T12:00:00Z',
+            travelOptions: validTravelOptions,
         };
 
         const result = validateEvent(body, now);
@@ -85,6 +95,7 @@ test('[ID: U-T4, Krav: 3.1.3 c–d, 3.3.2 c–d] rejects missing or blank event 
             description: 'En mässa på campus.',
             startsAt,
             applicationDeadline: '2026-01-25T12:00:00Z',
+            travelOptions: validTravelOptions,
         };
 
         const result = validateEvent(body, now);
@@ -107,6 +118,7 @@ test('[ID: U-T5, Krav: 3.1.3 e, 3.1.8, 3.3.3] rejects missing or blank applicati
             description: 'En mässa på campus.',
             startsAt: '2026-02-01T12:00:00Z',
             applicationDeadline,
+            travelOptions: validTravelOptions,
         };
 
         const result = validateEvent(body, now);
@@ -129,6 +141,7 @@ test('[ID: U-T6, Krav: 3.1.3 f, 3.3.2 f] rejects missing or blank description', 
             description,
             startsAt: '2026-02-01T12:00:00Z',
             applicationDeadline: '2026-01-25T12:00:00Z',
+            travelOptions: validTravelOptions,
         };
 
         const result = validateEvent(body, now);
@@ -160,6 +173,7 @@ test('[ID: U-T8, Krav: 3.1.3, 3.3.2 a, c–f] rejects incorrect field types', ()
         description: 'En mässa på campus.',
         startsAt: '2026-02-01T12:00:00Z',
         applicationDeadline: '2026-01-25T12:00:00Z',
+        travelOptions: validTravelOptions,
     };
 
     for (const field of ['name', 'eventLocation', 'description', 'startsAt', 'applicationDeadline',] as const) {
@@ -184,6 +198,7 @@ test('[ID: U-T9, Krav: 3.1.3 c–e, 3.1.8, 3.3.2 c–d, 3.3.3] rejects invalid d
         description: 'En mässa på campus.',
         startsAt: '2026-02-01T12:00:00Z',
         applicationDeadline: '2026-01-25T12:00:00Z',
+        travelOptions: validTravelOptions,
     };
 
     for (const field of ['startsAt', 'applicationDeadline'] as const) {
@@ -209,6 +224,7 @@ test('[ID: U-T10] rejects event starts in the past or at the current time', () =
             description: 'En mässa på campus.',
             startsAt,
             applicationDeadline: '2025-12-31T12:00:00Z',
+            travelOptions: validTravelOptions,
         };
 
         const result = validateEvent(body, now);
@@ -243,6 +259,7 @@ test('[ID: U-T11, Krav: 3.1.8] checks deadline relative to event start', () => {
             description: 'En mässa på campus.',
             startsAt: '2026-02-01T12:00:00Z',
             applicationDeadline: deadline,
+            travelOptions: validTravelOptions,
         };
 
         const result = validateEvent(body, now);
@@ -263,6 +280,7 @@ test('[ID: U-T12, Krav: 3.1.3 a, b, f, 3.3.2 a, e, f] checks text length limits'
         description: 'En mässa på campus.',
         startsAt: '2026-02-01T12:00:00Z',
         applicationDeadline: '2026-01-25T12:00:00Z',
+        travelOptions: validTravelOptions,
     };
 
     const limits = [
