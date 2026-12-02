@@ -32,3 +32,18 @@ replay_pid*
 .devin/
 
 node_modules/
+
+# Local environment variables
+.env
+.env.*
+!.env.example
+
+# Local databases
+prisma/*.db
+prisma/*.db-journal
+prisma/*.db-wal
+prisma/*.db-shm
+
+# IntelliJ IDEA project files
+.idea/
+*.iml

@@ -2,21 +2,34 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import './index.css';
 import './OrganizerPage.css';
-import OrganizerPage from './OrganizerPage.tsx';
 import RegisterPage from './RegisterPage';
 import PersonalEventPage from './PersonalEventPage';
+import MyEventsPage from './MyEventsPage';
+import OrganizerPage from "./OrganizerPage";
+import AdminLoginPage from './AdminLoginPage';
 
 const pathname = window.location.pathname;
 
 const eventPath = pathname.match(/^\/event\/([^/]+)\/?$/);
 const accessPath = pathname.match(/^\/access\/([^/]+)\/?$/);
+const myEventsPath = pathname.match(/^\/access\/([^/]+)\/events\/?$/);
+const personalEventPath = pathname.match(/^\/access\/([^/]+)\/events\/([^/]+)\/?$/);
 
-const page = accessPath ? (
-    <PersonalEventPage token={accessPath[1]} />
+const page = personalEventPath ? (
+    <PersonalEventPage
+        token={personalEventPath[1]}
+        eventId={personalEventPath[2]}
+    />
+) : myEventsPath ? (
+    <MyEventsPage token={myEventsPath[1]} />
+) : accessPath ? (
+    <MyEventsPage token={accessPath[1]} />
 ) : eventPath ? (
     <RegisterPage key={eventPath[1]} shareToken={eventPath[1]} />
-) : pathname === '/' ? (
+) : pathname === '/admin' ? (
     <OrganizerPage />
+) : pathname === '/' ? (
+    <AdminLoginPage />
 ) : (
     <main>
         <h1>Sidan hittades inte</h1>
