@@ -63,6 +63,7 @@ eventRoutes.post('/', async (req, res) => {
         description,
         startsAt,
         deadline,
+        travelOptions,
     } = result.data;
 
     try {
@@ -78,13 +79,11 @@ eventRoutes.post('/', async (req, res) => {
                 share_token: randomUUID(),
                 matching_status: 'NOT_STARTED',
                 travel_options: {
-                    create: {
-                        place_name: 'Standardstartplats – testalternativ',
-                        departure_time: new Date(
-                            startsAt.getTime() - 60 * 60 * 1000
-                        ),
+                    create: travelOptions.map(option => ({
+                        place_name: option.placeName,
+                        departure_time: option.departureTime,
                         direction: 'TO_EVENT',
-                    },
+                    })),
                 },
             },
         });

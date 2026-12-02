@@ -163,6 +163,37 @@ button:disabled {
 .event-form .primary-button {
   margin-bottom: 0;
 }
+.event-form .section-label {
+  margin: 0 0 20px;
+}
+
+.event-form .section-label {
+  margin: 0 0 20px;
+}
+
+.travel-option-editor {
+  margin-bottom: 20px;
+}
+
+.travel-option-editor input + label {
+  margin-top: 20px;
+}
+
+.travel-option-editor .secondary-button {
+  margin-top: 20px;
+}
+
+.travel-option-editor {
+  margin-bottom: 20px;
+}
+
+.travel-option-editor input + label {
+  margin-top: 20px;
+}
+
+.travel-option-editor .secondary-button {
+  margin-top: 20px;
+}
 
 .error {
   color: #ad3542;

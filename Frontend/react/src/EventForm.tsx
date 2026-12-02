@@ -5,12 +5,33 @@ type EventFormProps = {
     onCreated: () => void;
     onCancel: () => void;
 };
+type TravelOptionInput = {
+    placeName: string;
+    departureTime: string;
+};
 
 function EventForm({ onCreated, onCancel }: EventFormProps) {
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState('');
+    const [travelOptions, setTravelOptions] = useState<TravelOptionInput[]>([{placeName: '', departureTime: '',},]);
     const submitting = useRef(false);
 
+    function updateTravelOption(
+        index: number,
+        field: keyof TravelOptionInput,
+        value: string
+    ){
+        setTravelOptions(current => current.map((option, optionIndex) =>
+        optionIndex === index ? { ...option, [field]: value } : option));
+    }
+
+    function addTravelOption(){
+        setTravelOptions(current => [ ...current, { placeName: '', departureTime: '',},]);
+    }
+
+    function removeTravelOption(index: number) {
+        setTravelOptions(current => current.filter((_, optionIndex) => optionIndex !== index));
+    }
     async function handleSubmit(e: FormEvent<HTMLFormElement>) {
         e.preventDefault();
 
@@ -58,11 +79,14 @@ function EventForm({ onCreated, onCancel }: EventFormProps) {
                 body: JSON.stringify({
                     name,
                     eventLocation: location,
-                    description: String(
-                        form.get('description') ?? ''
-                    ).trim(),
+                    description: String(form.get('description') ?? '').trim(),
                     startsAt: starts.toISOString(),
                     applicationDeadline: deadline.toISOString(),
+
+                    travelOptions: travelOptions.map(option => ({
+                        placeName: option.placeName.trim(),
+                        departureTime: new Date(option.departureTime).toISOString(),
+                    })),
                 }),
             });
 
@@ -130,6 +154,54 @@ function EventForm({ onCreated, onCancel }: EventFormProps) {
             </div>
 
             <div>
+                <p className="section-label">
+                    STARTPLATSER OCH AVRESETIDER *
+                </p>
+
+                {travelOptions.map((option, index) => (
+                    <div className="travel-option-editor" key={index}>
+                        <label htmlFor={`placeName-${index}`}>
+                            Startplats {index + 1} *
+                        </label>
+                        <input
+                            id={`placeName-${index}`}
+                            type="text"
+                            required
+                            maxLength={300}
+                            placeholder="T.ex. Helsingborg C"
+                            value={option.placeName}
+                            onChange={event =>
+                                updateTravelOption(index, 'placeName', event.target.value)
+                            }
+                        />
+
+                        <label htmlFor={`departureTime-${index}`}>
+                            Avresetid *
+                        </label>
+                        <input
+                            id={`departureTime-${index}`}
+                            type="datetime-local"
+                            required
+                            value={option.departureTime}
+                            onChange={event =>
+                                updateTravelOption(index, 'departureTime', event.target.value)
+                            }
+                        />
+
+                        {travelOptions.length > 1 && (
+                            <button className="secondary-button" type="button" onClick={() => removeTravelOption(index)} disabled={saving}>
+                                Ta bort startplats
+                            </button>
+                        )}
+                    </div>
+                ))}
+
+                <button className="secondary-button" type="button" onClick={addTravelOption} disabled={saving}>
+                    + Lägg till startplats
+                </button>
+            </div>
+
+            <div>
                 <label htmlFor="description">Beskrivning</label>
                 <textarea
                     id="description"
@@ -145,20 +217,11 @@ function EventForm({ onCreated, onCancel }: EventFormProps) {
 
             {error && <p className="error" role="alert">{error}</p>}
 
-            <button
-                className="primary-button"
-                type="submit"
-                disabled={saving}
-            >
+            <button className="primary-button" type="submit" disabled={saving}>
                 {saving ? 'Sparar...' : 'Skapa event'}
             </button>
 
-            <button
-                className="secondary-button"
-                type="button"
-                onClick={onCancel}
-                disabled={saving}
-            >
+            <button className="secondary-button" type="button" onClick={onCancel} disabled={saving}>
                 Avbryt
             </button>
         </form>
