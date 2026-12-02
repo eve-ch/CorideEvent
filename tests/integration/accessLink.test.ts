@@ -103,94 +103,138 @@ test('[ID: API-T6, Krav: 3.2.1, 3.2.5] rejects missing or blank participant info
     }
 });
 
-test('[ID: API-T7, Krav: 3.2.12] retrieves the correct personal event data', async () => {
-    const first = await createParticipantAccess();
-    const second = await createParticipantAccess();
 
-    for (const fixture of [first, second]) {
-        const response = await fetch(
-            `${baseUrl}/api/events/access/${fixture.token}`
-        );
-
-        assert.equal(response.status, 200);
-
-        const body = await response.json();
-
-        assert.equal(body.firstName, fixture.participant.first_name);
-        assert.equal(body.event.name, fixture.event.name);
-
-        const optionIds = body.event.travel_options.map(
-            (option: { id: string }) => option.id
-        );
-
-        assert.ok(
-            optionIds.includes(fixture.travelOption.id),
-            'Rätt events resealternativ ska visas.'
-        );
-
-        const other = fixture === first ? second : first;
-
-        assert.equal(
-            optionIds.includes(other.travelOption.id),
-            false,
-            'Ett annat events resealternativ ska inte visas.'
-        );
-
-        assert.deepEqual(body.registrations, []);
-    }
-});
-
-test('[ID: API-T8, Krav: 3.4.9] saves the expiry and denies access at and after expiry', async () => {
+test('[ID: API-T7, Krav: 3.2.12] retrieves multiple events using one personal link', async () => {
     assert.ok(prisma);
 
     const fixture = await createParticipantAccess();
 
-    const link = await prisma.personalAccessLink.findFirst({
+    // Skapa ett andra event.
+    const cookie = await login();
+    const secondEvent = await createEvent(cookie, validEventBody());
+
+    // Koppla samma deltagare till det andra eventet.
+    await prisma.participantEvent.create({
+        data: {
+            participant_id: fixture.participant.id,
+            event_id: secondEvent.id,
+        },
+    });
+
+    // Hämta eventlistan via deltagarens personliga länk.
+    const response = await fetch(
+        `${baseUrl}/api/events/access/${fixture.token}/events`
+    );
+
+    assert.equal(response.status, 200);
+
+    const body = await response.json();
+
+    assert.equal(body.firstName, fixture.participant.first_name);
+
+    const eventIds = body.events.map(
+        (event: { id: string }) => event.id
+    );
+
+    assert.ok(
+        eventIds.includes(fixture.event.id),
+        'Det första eventet ska visas.'
+    );
+
+    assert.ok(
+        eventIds.includes(secondEvent.id),
+        'Det andra eventet ska visas.'
+    );
+
+    // Kontrollera att deltagaren bara har en personlig länk.
+    const links = await prisma.personalAccessLink.findMany({
         where: {
-            event_id: fixture.event.id,
             participant_id: fixture.participant.id,
         },
     });
 
-    assert.ok(link);
+    assert.equal(
+        links.length,
+        1,
+        'Deltagaren ska bara ha en personlig länk.'
+    );
 
-    // Nuvarande tolkning: sju dygn efter eventets start.
-    const expectedExpiry = new Date(
-        new Date(fixture.event.starts_at).getTime() +
-        7 * 24 * 60 * 60 * 1000
+    // Kontrollera att båda eventen kan öppnas med samma token.
+    for (const eventId of [fixture.event.id, secondEvent.id]) {
+        const eventResponse = await fetch(
+            `${baseUrl}/api/events/access/${fixture.token}/events/${eventId}`
+        );
+
+        assert.equal(eventResponse.status, 200);
+
+        const eventBody = await eventResponse.json();
+
+        assert.ok(eventBody.event);
+        assert.ok(Array.isArray(eventBody.event.travel_options));
+        assert.deepEqual(eventBody.registrations, []);
+    }
+});
+
+
+
+test('[ID: API-T8, Krav: 3.4.9] excludes past events from personal event list', async () => {
+    assert.ok(prisma);
+
+    const fixture = await createParticipantAccess();
+
+    // Skapa ett till event för samma deltagare.
+    const cookie = await login();
+    const pastEvent = await createEvent(cookie, validEventBody());
+
+    // Koppla deltagaren till det andra eventet.
+    await prisma.participantEvent.create({
+        data: {
+            participant_id: fixture.participant.id,
+            event_id: pastEvent.id,
+        },
+    });
+
+    // Sätt eventets starttid till igår.
+    await prisma.event.update({
+        where: { id: pastEvent.id },
+        data: {
+            starts_at: new Date(Date.now() - 24 * 60 * 60 * 1000),
+            application_deadline: new Date(Date.now() - 48 * 60 * 60 * 1000),
+        },
+    });
+
+    // Hämta eventlistan
+    const response = await fetch(
+        `${baseUrl}/api/events/access/${fixture.token}/events`
+    );
+
+    assert.equal(response.status, 200);
+
+    const body = await response.json();
+
+    // Anpassa "events" om API:et använder ett annat fältnamn.
+    const eventIds = body.events.map(
+        (event: { id: string }) => event.id
+    );
+
+    assert.ok(
+        eventIds.includes(fixture.event.id),
+        'Det kommande eventet ska visas.'
     );
 
     assert.equal(
-        link.expires_at.toISOString(),
-        expectedExpiry.toISOString()
+        eventIds.includes(pastEvent.id),
+        false,
+        'Det passerade eventet ska inte visas.'
     );
 
-    const validResponse = await fetch(
-        `${baseUrl}/api/events/access/${fixture.token}`
+    // Det passerade eventet ska fortfarande finnas i databasen.
+    const savedEvent = await prisma.event.findUnique({
+        where: { id: pastEvent.id },
+    });
+
+    assert.ok(
+        savedEvent,
+        'Det passerade eventet ska finnas kvar i databasen.'
     );
-
-    assert.equal(validResponse.status, 200);
-
-    // Sätt utgångstiden till nu eller en minut bakåt.
-    for (const offset of [0, -60_000]) {
-        await prisma.personalAccessLink.update({
-            where: { id: link.id },
-            data: {
-                expires_at: new Date(Date.now() + offset),
-            },
-        });
-
-        const response = await fetch(
-            `${baseUrl}/api/events/access/${fixture.token}`
-        );
-
-        assert.equal(response.status, 410);
-
-        const body = await response.json();
-
-        assert.equal(
-            body.message,
-            'Den personliga länken gäller inte längre.'
-        );
-    }
 });
