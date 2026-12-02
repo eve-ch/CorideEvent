@@ -26,6 +26,7 @@ type MatchedCarpool = {
 
 type MatchResponse = {
     matching_status: "NOT_STARTED" | "COMPLETED";
+    application_deadline: string;
     carpools: MatchedCarpool[];
 };
 
@@ -35,11 +36,11 @@ type MatchPageProps = {
     compact?: boolean;
 };
 
-type DisplayStatus = "PENDING" | "CONFIRMED" | "NOT_FOUND";
+type DisplayStatus = "OPEN" | "CONFIRMED" | "NOT_FOUND";
 
 function getDisplayStatus(match: MatchResponse): DisplayStatus {
     if (match.matching_status !== "COMPLETED") {
-        return "PENDING";
+        return "OPEN";
     }
 
     const hasMatch = match.carpools.some(
@@ -49,10 +50,40 @@ function getDisplayStatus(match: MatchResponse): DisplayStatus {
     return hasMatch ? "CONFIRMED" : "NOT_FOUND";
 }
 
+
+function getDirectionStatus(
+    match: MatchResponse,
+    direction: "TO_EVENT" | "FROM_EVENT"
+): DisplayStatus {
+    // Anmälan är fortfarande öppen
+    if (new Date() < new Date(match.application_deadline)) {
+        return "OPEN";
+    }
+
+    if (match.matching_status !== "COMPLETED") {
+        return "OPEN";
+    }
+
+    // Kontrollera om deltagaren har en matchning för riktningen
+    const directionCarpools = match.carpools.filter(
+        carpool =>
+            carpool.driver_registration.travel_option.direction === direction
+    );
+
+    const hasMatch = directionCarpools.some(
+        carpool => carpool.passengers.length > 0
+    );
+
+    return hasMatch ? "CONFIRMED" : "NOT_FOUND";
+}
+
+
+
+
 function getStatusText(status: DisplayStatus) {
     switch (status) {
-        case "PENDING":
-            return "Matchning pågår";
+        case "OPEN":
+            return "Anmälan öppen";
         case "CONFIRMED":
             return "Bekräftad";
         case "NOT_FOUND":
@@ -129,35 +160,56 @@ export default function MatchPage({
     }
 
     // Detaljerat läge: används i PersonalEventPage
-    return (
-        <section className="match-page">
-            <div className="match-page-header">
-                <h2>Din samåkningsmatchning</h2>
 
-                <p className={`match-status ${status.toLowerCase().replace("_", "-")}`}>
+    const toEventCarpools = match.carpools.filter(
+        carpool =>
+            carpool.driver_registration.travel_option.direction === "TO_EVENT"
+    );
+
+    const fromEventCarpools = match.carpools.filter(
+        carpool =>
+            carpool.driver_registration.travel_option.direction === "FROM_EVENT"
+    );
+
+    const toEventStatus = getDirectionStatus(match, "TO_EVENT");
+    const fromEventStatus = getDirectionStatus(match, "FROM_EVENT");
+
+    function renderCarpoolSection(
+        title: string,
+        carpools: MatchedCarpool[],
+        status: DisplayStatus,
+        direction: "TO_EVENT" | "FROM_EVENT"
+    ) {
+        return (
+            <div className="match-direction-section">
+                <div className="match-direction-header">
+                    <h3>{title}</h3>
+
+                    <span className={`match-status ${status.toLowerCase().replace("_", "-")}`}>
                     {getStatusText(status)}
-                </p>
-            </div>
+                </span>
+                </div>
 
-            {status === "PENDING" && (
-                <p>Vi arbetar med att hitta en matchning åt dig.</p>
-            )}
+                {status === "OPEN" && (
+                    <p>Vi arbetar med att hitta en matchning åt dig.</p>
+                )}
 
-            {status === "NOT_FOUND" && (
-                <p>Tyvärr hittades ingen matchning för din resa.</p>
-            )}
+                {status === "NOT_FOUND" && (
+                    <p>
+                        Tyvärr hittades ingen matchning för {
+                        direction === "TO_EVENT" ? "ditresan" : "hemresan"
+                    }.
+                    </p>
+                )}
 
-            {status === "CONFIRMED" && (() => {
-                const myCarpool = match.carpools[0];
+                {status === "CONFIRMED" && carpools.map(myCarpool => {
+                    const passengers = myCarpool.passengers.map(
+                        passenger =>
+                            passenger.passenger_registration.participant
+                    );
 
-                const passengers = myCarpool.passengers.map(
-                    passenger => passenger.passenger_registration.participant
-                );
-
-                return (
-                    <div className="match-list">
-                        <div className="matched-carpool">
-
+                    return (
+                        <div className="matched-carpool" key={myCarpool.id}>
                             <p>
                                 <strong className="travel-label">
                                     Avreseplats:
@@ -191,11 +243,33 @@ export default function MatchPage({
                                     {participant.email}
                                 </p>
                             ))}
-
                         </div>
-                    </div>
-                );
-            })()}
+                    );
+                })}
+            </div>
+        );
+    }
+
+    return (
+        <section className="match-page">
+            <div className="match-page-header">
+                <h2>Din samåkningsmatchning</h2>
+            </div>
+
+            {renderCarpoolSection(
+                "Till eventet",
+                toEventCarpools,
+                toEventStatus,
+                "TO_EVENT"
+            )}
+
+            {renderCarpoolSection(
+                "Hem från eventet",
+                fromEventCarpools,
+                fromEventStatus,
+                "FROM_EVENT"
+            )}
         </section>
     );
+
 }
