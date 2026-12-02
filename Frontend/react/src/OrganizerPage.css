@@ -314,3 +314,110 @@ textarea:focus-visible {
   width: auto;
   padding: 10px 16px;
 }
+
+
+.organizer-matches {
+  margin-top: 32px;
+  padding-top: 24px;
+  border-top: 1px solid #d9edf8;
+}
+
+.organizer-matches > h2 {
+  color: #163443;
+  font-size: 22px;
+  margin-bottom: 8px;
+}
+
+.organizer-match-summary {
+  color: #638396;
+  font-size: 14px;
+  margin-bottom: 28px;
+}
+
+.organizer-match-section {
+  margin-top: 28px;
+}
+
+.organizer-match-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.organizer-match-heading h3 {
+  color: #163443;
+  font-size: 19px;
+  margin: 0;
+}
+
+.organizer-match-count {
+  background: #d9efff;
+  color: #1676ad;
+  padding: 7px 12px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.organizer-carpool-card {
+  padding: 20px;
+  margin-bottom: 16px;
+  background: #f7fbfe;
+  border: 1px solid #d9edf8;
+  border-radius: 16px;
+}
+
+.organizer-carpool-card h4 {
+  color: #198bc3;
+  margin: 0 0 18px;
+  font-size: 16px;
+}
+
+.organizer-carpool-group {
+  margin-bottom: 18px;
+}
+
+.organizer-carpool-group strong {
+  color: #163443;
+}
+
+.organizer-carpool-group p {
+  margin: 6px 0;
+  color: #163443;
+}
+
+.organizer-carpool-email {
+  color: #638396 !important;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.organizer-carpool-travel {
+  padding-top: 12px;
+  border-top: 1px solid #d9edf8;
+}
+
+.organizer-carpool-travel p {
+  color: #638396;
+  font-size: 14px;
+  margin: 8px 0;
+}
+
+.organizer-no-matches {
+  padding: 16px;
+  background: #f7fbfe;
+  border-radius: 12px;
+  color: #638396;
+  font-size: 14px;
+}
+
+.match-status-card {
+  margin-top: 24px;
+  padding: 28px;
+  background: white;
+  border-radius: 18px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
+}

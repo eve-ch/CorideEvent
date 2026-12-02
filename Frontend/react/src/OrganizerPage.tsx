@@ -20,6 +20,200 @@ function formatDate(value: string) {
   }).format(new Date(value));
 }
 
+
+type OrganizerParticipant = {
+  first_name: string;
+  last_name: string;
+  email: string;
+};
+
+type OrganizerCarpool = {
+  id: string;
+  driver_registration: {
+    participant: OrganizerParticipant;
+    travel_option: {
+      place_name: string;
+      departure_time: string;
+      direction: string;
+    };
+  };
+  passengers: {
+    passenger_registration: {
+      participant: OrganizerParticipant;
+    };
+  }[];
+};
+
+type OrganizerMatchResponse = {
+  matching_status: "NOT_STARTED" | "COMPLETED";
+  carpools: OrganizerCarpool[];
+};
+
+function OrganizerMatches({ eventId }: { eventId: string }) {
+  const [carpools, setCarpools] = useState<OrganizerCarpool[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    async function loadMatches() {
+      try {
+        setLoading(true);
+        setError("");
+
+        const response = await fetch(
+            `/api/events/${eventId}/matches`,
+            { signal: controller.signal, cache: "no-store" }
+        );
+
+        if (!response.ok) {
+          throw new Error("Kunde inte hämta matchningarna.");
+        }
+
+        const data: OrganizerMatchResponse = await response.json();
+
+        if (!controller.signal.aborted) {
+          setCarpools(data.carpools);
+        }
+      } catch (err) {
+        if (err instanceof Error && err.name === "AbortError") {
+          return;
+        }
+
+        setError("Det gick inte att hämta samåkningarna.");
+      } finally {
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
+      }
+    }
+
+    loadMatches();
+
+    return () => controller.abort();
+  }, [eventId]);
+
+  if (loading) {
+    return <p>Hämtar samåkningar...</p>;
+  }
+
+  if (error) {
+    return <p className="error" role="alert">{error}</p>;
+  }
+
+  const toEvent = carpools.filter(
+      carpool =>
+          carpool.driver_registration.travel_option.direction === "TO_EVENT"
+  );
+
+  const fromEvent = carpools.filter(
+      carpool =>
+          carpool.driver_registration.travel_option.direction === "FROM_EVENT"
+  );
+
+  function renderDirection(
+      title: string,
+      directionCarpools: OrganizerCarpool[]
+  ) {
+    return (
+        <section className="organizer-match-section">
+          <div className="organizer-match-heading">
+            <h3>{title}</h3>
+            <span className="organizer-match-count">
+                        {directionCarpools.length} matchningar
+                    </span>
+          </div>
+
+          {directionCarpools.length === 0 ? (
+              <p className="organizer-no-matches">
+                Inga samåkningar har skapats för denna riktning.
+              </p>
+          ) : (
+              directionCarpools.map(carpool => {
+                const driver =
+                    carpool.driver_registration.participant;
+
+                const travel =
+                    carpool.driver_registration.travel_option;
+
+                return (
+                    <article
+                        className="organizer-carpool-card"
+                        key={carpool.id}
+                    >
+                      <h4>Samåkning</h4>
+
+                      <div className="organizer-carpool-group">
+                        <strong>Förare</strong>
+                        <p>
+                          {driver.first_name} {driver.last_name}
+                        </p>
+                        <p className="organizer-carpool-email">
+                          {driver.email}
+                        </p>
+                      </div>
+
+                      <div className="organizer-carpool-group">
+                        <strong>
+                          Passagerare ({carpool.passengers.length})
+                        </strong>
+
+                        {carpool.passengers.length === 0 ? (
+                            <p>Inga passagerare.</p>
+                        ) : (
+                            carpool.passengers.map(passenger => {
+                              const participant =
+                                  passenger.passenger_registration.participant;
+
+                              return (
+                                  <div key={participant.email}>
+                                    <p>
+                                      {participant.first_name}{" "}
+                                      {participant.last_name}
+                                    </p>
+                                    <p className="organizer-carpool-email">
+                                      {participant.email}
+                                    </p>
+                                  </div>
+                              );
+                            })
+                        )}
+                      </div>
+
+                      <div className="organizer-carpool-travel">
+                        <p>
+                          <strong>Avreseplats:</strong>{" "}
+                          {travel.place_name}
+                        </p>
+                        <p>
+                          <strong>Avresetid:</strong>{" "}
+                          {formatDate(travel.departure_time)}
+                        </p>
+                      </div>
+                    </article>
+                );
+              })
+          )}
+        </section>
+    );
+  }
+
+  return (
+      <div className="organizer-matches">
+        <h2>Samåkningsmatchningar</h2>
+
+        <p className="organizer-match-summary">
+          Totalt {carpools.length} samåkningar för eventet.
+        </p>
+
+        {renderDirection("Till eventet", toEvent)}
+        {renderDirection("Hem från eventet", fromEvent)}
+      </div>
+  );
+}
+
+
 function OrganizerPage() {
   const [events, setEvents] = useState<EventData[]>([]);
   const [loading, setLoading] = useState(true);
@@ -183,6 +377,12 @@ function OrganizerPage() {
                     </dd>
                   </dl>
                 </article>
+
+                {/* EGET KORT FÖR MATCHNINGSSTATUS */}
+                <section className="event-card match-status-card">
+                  <OrganizerMatches eventId={selectedEvent.id} />
+                </section>
+
               </>
           ) : showForm ? (
               <EventForm
