@@ -43,12 +43,24 @@ test('[ID: API-T5, Krav: 3.2.1, 3.2.5] saves participant information when creati
     assert.equal(participant.last_name, participantData.lastName);
     assert.equal(participant.email, participantData.email);
 
-    const link = await prisma.personalAccessLink.findFirst({
+    const link = await prisma.personalAccessLink.findUnique({
         where: {
-            event_id: event.id,
             participant_id: participant.id,
         },
     });
+
+    assert.ok(link);
+
+    const participantEvent = await prisma.participantEvent.findUnique({
+        where: {
+            participant_id_event_id: {
+                participant_id: participant.id,
+                event_id: event.id,
+            },
+        },
+    });
+
+    assert.ok(participantEvent);
 
     assert.ok(link, 'Länken ska koppla deltagaren till rätt event.');
 });
