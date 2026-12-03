@@ -144,6 +144,16 @@ eventRoutes.put('/:id', async(req, res) => {
             },
             select:{
                 id:true,
+                matching_status: true,
+                travel_options: {
+                    where: {
+                        direction: 'TO_EVENT',
+                    },
+
+                    select: {
+                        id: true,
+                    },
+                },
             },
         });
 
@@ -153,37 +163,100 @@ eventRoutes.put('/:id', async(req, res) => {
             return;
         }
 
-        const updatedEvent = await prisma.event.update({
-            where: {
-                id: event.id,
-            },
-            data: {
-                name,
-                description: description || null,
-                event_location: location,
-                starts_at: startsAt,
-                application_deadline: deadline,
-                travel_options: {
-                    deleteMany: {
-                        direction: 'TO_EVENT', },
-                    create: travelOptions.map(option => ({
-                        place_name: option.placeName,
-                        departure_time: option.departureTime,
-                        direction: 'TO_EVENT',
-                    })),
-                    updateMany: {
-                        where: {
-                            direction: 'FROM_EVENT',
-                        },
-                        data: {
-                            place_name: location,
-                            departure_time: new Date(startsAt.getTime() + 4 * 60 * 60 * 1000),
-                        },
+        if(event.matching_status !== 'NOT_STARTED') {
+            res.status(409).json({
+                message: 'Eventet kan inte redigeras eftersom matchningen redan har genomförts.',
+            });
+            return;
+        }
+        const submittedIds = travelOptions.map(option => option.id)
+            .filter((id): id is string => id !== undefined);
+        const existingIds = new Set(event.travel_options.map(option => option.id));
+        const idsToDelete = event.travel_options.map(option => option.id)
+            .filter(id => !submittedIds.includes(id));
+
+        if(submittedIds.some(id => !existingIds.has(id))){
+            res.status(400).json({
+                message: 'Ett resealternativ tillhör inte eventet.',
+            });
+            return;
+        }
+        if(idsToDelete.length > 0) {
+            const usedOption= await prisma.rideRegistration.findFirst({
+                where: {
+                    travel_option_id: {
+                        in: idsToDelete,
                     },
                 },
-            },
-        });
+                select: {
+                    id: true,
+                },
+            });
 
+            if(usedOption){
+                res.status(409).json({
+                    message: 'En startplats kan inte tas bort eftersom deltagare redan har valt den.',
+                });
+                return;
+            }
+        }
+        const updatedEvent = await prisma.$transaction(async transaction => {
+            await transaction.event.update({
+                where: {
+                    id: event.id,
+                },
+                data: {
+                    name,
+                    description: description || null,
+                    event_location: location,
+                    starts_at: startsAt,
+                    application_deadline: deadline,
+
+                },
+            });
+
+            for(const option of travelOptions){
+                if(option.id){
+                    await transaction.travelOption.update({
+                        where: {
+                            id: option.id,
+                        },
+                        data: {
+                            place_name: option.placeName,
+                            departure_time: option.departureTime,
+                        },
+                    });
+                    } else{
+                    await transaction.travelOption.create({
+                        data: {
+                            event_id: event.id,
+                            place_name: option.placeName,
+                            departure_time: option.departureTime,
+                            direction: 'TO_EVENT',
+                        },
+                    });
+                }
+            }
+
+            if(idsToDelete.length > 0){
+                await transaction.travelOption.deleteMany({
+                    where: {
+                        id: {
+                            in: idsToDelete,
+                        },
+                    },
+                });
+            }
+
+            return transaction.event.findUnique({
+                where: {
+                    id: event.id,
+                },
+                include: {
+                    travel_options: true,
+                },
+            });
+        });
         res.json(updatedEvent);
     } catch(error){
         console.error(
@@ -193,6 +266,8 @@ eventRoutes.put('/:id', async(req, res) => {
             message: 'Kunde inte uppdatera event.',});
     }
 });
+
+
 eventRoutes.delete('/:id', async(req, res) => {
     res.setHeader('Cache-Control', 'no-store');
 

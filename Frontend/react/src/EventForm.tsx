@@ -9,6 +9,7 @@ type EditableEvent = {
     starts_at: string;
     application_deadline: string;
     travel_options: {
+        id:string;
         place_name: string;
         departure_time: string;
         direction: string;
@@ -20,6 +21,7 @@ type EventFormProps = {
     onCancel: () => void;
 };
 type TravelOptionInput = {
+    id?: string;
     placeName: string;
     departureTime: string;
 };
@@ -39,6 +41,7 @@ function EventForm({ event, onSaved, onCancel }: EventFormProps) {
         const existingOptions = event?.travel_options
             .filter(option => option.direction === 'TO_EVENT')
             .map(option => ({
+                id: option.id,
                 placeName: option.place_name,
                 departureTime: localDateTime(option.departure_time),
             }));
@@ -115,6 +118,7 @@ function EventForm({ event, onSaved, onCancel }: EventFormProps) {
                     applicationDeadline: deadline.toISOString(),
 
                     travelOptions: travelOptions.map(option => ({
+                        id: option.id,
                         placeName: option.placeName.trim(),
                         departureTime: new Date(option.departureTime).toISOString(),
                     })),
@@ -194,7 +198,7 @@ function EventForm({ event, onSaved, onCancel }: EventFormProps) {
                 </p>
 
                 {travelOptions.map((option, index) => (
-                    <div className="travel-option-editor" key={index}>
+                    <div className="travel-option-editor" key={option.id ?? index}>
                         <label htmlFor={`placeName-${index}`}>
                             Startplats {index + 1} *
                         </label>

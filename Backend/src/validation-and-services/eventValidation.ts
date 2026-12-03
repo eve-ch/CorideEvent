@@ -1,6 +1,7 @@
 
 //Validation for events used in eventRoutes.ts and tested in eventValidation.test.ts
 type ValidatedTravelOption  = {
+    id?: string;
     placeName: string;
     departureTime: Date;
 };
@@ -79,8 +80,7 @@ export function validateEvent(
     if (startsAt <= now || deadline > startsAt) {
         return {
             valid: false,
-            message:
-                'Starten måste vara i framtiden och sista anmälan senast vid starten.',
+            message: 'Starten måste vara i framtiden och sista anmälan senast vid starten.',
         };
     }
     const travelOptions: ValidatedTravelOption[] = [];
@@ -96,7 +96,8 @@ export function validateEvent(
 
         const travelOption = option as Record<string, unknown>;
 
-        if (typeof travelOption.placeName !== 'string' ||
+        if ((travelOption.id !== undefined && typeof travelOption.id !== 'string') ||
+            typeof travelOption.placeName !== 'string' ||
             typeof travelOption.departureTime !== 'string'){
             return {
                 valid: false,
@@ -104,10 +105,12 @@ export function validateEvent(
             };
         }
 
+        const id = typeof travelOption.id ==='string' ? travelOption.id.trim() : undefined;
         const placeName = travelOption.placeName.trim();
         const departureTime = new Date(travelOption.departureTime);
 
-        if (!placeName || placeName.length > 300 ||
+        if ((id !== undefined && !id)
+            ||!placeName || placeName.length > 300 ||
             !Number.isFinite(departureTime.getTime())) {
             return {
                 valid: false,
@@ -118,12 +121,11 @@ export function validateEvent(
         if (departureTime <= now || departureTime > startsAt) {
             return {
                 valid: false,
-                message:
-                    'Avresetiderna måste vara i framtiden och senast vid eventets start.',
+                message: 'Avresetiderna måste vara i framtiden och senast vid eventets start.',
             };
         }
 
-        travelOptions.push({placeName, departureTime,});
+        travelOptions.push({id,placeName, departureTime,});
     }
 
     if (travelOptions.length === 0) {

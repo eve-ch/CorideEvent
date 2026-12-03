@@ -12,6 +12,7 @@ type EventData = {
   matching_status: string;
   share_token: string;
   travel_options: {
+        id:string;
         place_name: string;
         departure_time: string;
         direction: string;
