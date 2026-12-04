@@ -167,7 +167,7 @@ router.post('/access/:token/registrations', async (req, res) => {
                 };
             }
 
-            if (now > event.application_deadline) {
+            if (now >= event.application_deadline) {
                 return {
                     status: 400,
                     body: { message: 'Anmälningstiden har gått ut.' },
@@ -358,7 +358,7 @@ router.delete('/access/:token/registrations/:registrationId', async (req, res) =
                 return;
             }
 
-            if (now > event.application_deadline) {
+            if (now >= event.application_deadline) {
                 res.status(400).json({
                     message: 'Anmälningstiden har gått ut.',
                 });
@@ -548,7 +548,7 @@ router.put('/access/:token/registrations/:registrationId', async (req, res) => {
                 return;
             }
 
-            if (now > event.application_deadline) {
+            if (now >= event.application_deadline) {
                 res.status(400).json({
                     message: 'Anmälningstiden har gått ut.',
                 });
