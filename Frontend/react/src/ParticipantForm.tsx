@@ -12,7 +12,6 @@ type ParticipantFormProps = {
     token: string;
     travelOptions: TravelOptionData[];
     onCreated: () => void;
-    onCancel: () => void;
 
     eventId: string;
     registrationId?: string;
@@ -27,7 +26,6 @@ function ParticipantForm({
                              token,
                              travelOptions,
                              onCreated,
-                             onCancel,
                              eventId,
                              registrationId,
                              initialRole,
@@ -309,15 +307,6 @@ function ParticipantForm({
                     : registrationId
                         ? 'Spara ändringar'
                         : 'Anmäl mig'}
-            </button>
-
-            <button
-                className="secondary-button"
-                type="button"
-                onClick={onCancel}
-                disabled={saving}
-            >
-                Avbryt
             </button>
         </form>
     );

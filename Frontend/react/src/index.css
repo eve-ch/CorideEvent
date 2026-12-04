@@ -168,28 +168,6 @@ textarea {
   color: #647d8a;
 }
 
-.match-direction-buttons {
-  display: flex;
-  gap: 12px;
-  margin-bottom: 24px;
-}
-
-.match-direction-buttons button {
-  flex: 1;
-  padding: 12px 20px;
-  border: 1px solid #c5d8e2;
-  border-radius: 25px;
-  background: #eaf6fd;
-  color: #647d8a;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.match-direction-buttons button.active {
-  background: #198bc3;
-  color: #ffffff;
-  border-color: #198bc3;
-}
 
 .travel-info-header {
   display: flex;
@@ -202,6 +180,35 @@ textarea {
   margin: 0;
 }
 
+
+
+.match-direction-section {
+  margin-top: 24px;
+}
+
+.match-direction-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.match-direction-header h3 {
+  margin: 0;
+  color: #163443;
+  font-size: 20px;
+}
+
+.match-direction-header .match-status {
+  flex-shrink: 0;
+}
+
+.match-direction-section + .match-direction-section {
+  border-top: 1px solid #dceaf2;
+  padding-top: 24px;
+}
+
 .match-status.confirmed {
   background: #d9f2df;
   color: #237a3b;
@@ -212,7 +219,14 @@ textarea {
 }
 
 @media (max-width: 500px) {
-  .match-direction-buttons {
-    flex-direction: column;
+  .match-direction-header {
+    align-items: flex-start;
   }
 }
+
+
+.match-status.open {
+  background-color: #d9efff;
+  color: #1676ad;
+}
+

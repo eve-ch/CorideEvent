@@ -1,7 +1,7 @@
 
 import { Router } from 'express';
 import { prisma } from '../../prisma';
-import { isValidToken, hashToken } from './participantHelpers';
+import { isValidAccessToken, hashToken } from '../../validation-and-services/tokenValidation';
 import { isEventDayPassed } from '../../dateCheck';
 
 const router = Router();
@@ -14,7 +14,7 @@ router.post('/access/:token/registrations', async (req, res) => {
     const token = req.params.token;
     const body = req.body;
 
-    if (!isValidToken(token)) {
+    if (!isValidAccessToken(token)) {
         res.status(404).json({
             message: 'Den personliga länken är ogiltig.',
         });
@@ -167,7 +167,7 @@ router.post('/access/:token/registrations', async (req, res) => {
                 };
             }
 
-            if (now > event.application_deadline) {
+            if (now >= event.application_deadline) {
                 return {
                     status: 400,
                     body: { message: 'Anmälningstiden har gått ut.' },
@@ -291,7 +291,7 @@ router.post('/access/:token/registrations', async (req, res) => {
 router.delete('/access/:token/registrations/:registrationId', async (req, res) => {
         const token = req.params.token;
 
-    if (!isValidToken(token)){
+    if (!isValidAccessToken(token)){
             res.status(404).json({
                 message: 'Den personliga länken är ogiltig.',
             });
@@ -358,7 +358,7 @@ router.delete('/access/:token/registrations/:registrationId', async (req, res) =
                 return;
             }
 
-            if (now > event.application_deadline) {
+            if (now >= event.application_deadline) {
                 res.status(400).json({
                     message: 'Anmälningstiden har gått ut.',
                 });
@@ -399,7 +399,7 @@ router.put('/access/:token/registrations/:registrationId', async (req, res) => {
         const registrationId = req.params.registrationId;
         const body = req.body;
 
-    if (!isValidToken(token)) {
+    if (!isValidAccessToken(token)) {
             res.status(404).json({
                 message: 'Den personliga länken är ogiltig.',
             });
@@ -548,7 +548,7 @@ router.put('/access/:token/registrations/:registrationId', async (req, res) => {
                 return;
             }
 
-            if (now > event.application_deadline) {
+            if (now >= event.application_deadline) {
                 res.status(400).json({
                     message: 'Anmälningstiden har gått ut.',
                 });
