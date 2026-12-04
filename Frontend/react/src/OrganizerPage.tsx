@@ -11,6 +11,12 @@ type EventData = {
   application_deadline: string;
   matching_status: string;
   share_token: string;
+  travel_options: {
+        id:string;
+        place_name: string;
+        departure_time: string;
+        direction: string;
+    }[];
 };
 
 function formatDate(value: string) {
@@ -122,9 +128,27 @@ function OrganizerPage() {
       setMessage('Eventet har tagits bort.');
       setReload(value => value + 1);
     } catch {
-      setDeleteError('Kunde inte ansluta till serverns.');
+      setDeleteError('Kunde inte ansluta till servern.');
     }
   }
+
+  async function handleLogout() {
+    try {
+      const response = await fetch('/api/auth/logout', {
+        method: 'POST',
+      });
+
+      if (!response.ok) {
+        setError('Kunde inte logga ut. Försök igen.');
+        return;
+      }
+
+      window.location.replace('/');
+    } catch {
+      setError('Kunde inte kontakta servern för att logga ut.');
+    }
+  }
+
   return (
       <div className="app">
         <header>
@@ -132,6 +156,7 @@ function OrganizerPage() {
             CO<span>R</span>IDE
           </div>
           <span className="organizer-label">Arrangör</span>
+          <button type="button" className="secondary-button logout-button" onClick={handleLogout}>Logga ut</button>
         </header>
 
         <div className="page-title">
@@ -145,10 +170,6 @@ function OrganizerPage() {
         </div>
 
         <main>
-          <p className="notice">
-            Lokal testversion: event tillhör testarrangören.
-          </p>
-
           {selectedEvent ? (
               <>
                 <button

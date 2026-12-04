@@ -2,6 +2,7 @@
 import type { ReactNode } from 'react';
 
 type ParticipantPageProps = {
+    token: string;
     firstName?: string;
     event?: {
         name: string;
@@ -20,10 +21,10 @@ function formatDate(value: string) {
     }).format(new Date(value));
 }
 
-function ParticipantPage({firstName, event, children,}: ParticipantPageProps) {
+function ParticipantPage({token, firstName, event, children,}: ParticipantPageProps) {
     return (
         <div className="app">
-            <header>
+            <header className="participant-page-header">
                 <div className="logo">
                     CO<span>R</span>IDE
                 </div>
@@ -33,8 +34,23 @@ function ParticipantPage({firstName, event, children,}: ParticipantPageProps) {
                 </span>
             </header>
 
-            <main>
+            <div className="page-title">
                 <h1>Anmäl till event</h1>
+            </div>
+
+            <main>
+                <div className="back-button-container">
+                    <button
+                        type="button"
+                        className="secondary-button"
+                        onClick={() => {
+                            window.location.href = `/access/${encodeURIComponent(token)}`;
+                        }}
+                    >
+                        ← Mina event
+                    </button>
+                </div>
+
                 {firstName && <h2>Hej {firstName}!</h2>}
 
                 {event && (

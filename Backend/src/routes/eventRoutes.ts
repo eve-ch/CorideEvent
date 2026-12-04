@@ -1,33 +1,32 @@
 import { Router } from 'express';
 import { prisma } from '../prisma';
 import { randomUUID } from 'node:crypto';
+import { validateEvent } from '../validation-and-services/eventValidation';
 
 export const eventRoutes = Router();
 
-// Tillfällig arrangör för lokal testning.
-// Ersätts med den inloggade arrangören när inloggning finns.
-async function getTestOrganizer() {
-    return prisma.organizer.upsert({
-        where: { email: 'test@example.com' },
-        update: {},
-        create: {
-            name: 'Testarrangör',
-            email: 'test@example.com',
-            password_hash: 'LOCAL_TEST_NO_LOGIN',
-        },
-    });
-}
+eventRoutes.get('/', async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
 
-eventRoutes.get('/', async (_req, res) => {
+    const organizerId = req.session.organizerId;
+
+    if (!organizerId) {
+        res.status(401).json({
+            message: 'Du måste vara inloggad.',
+        });
+        return;
+    }
+
     try {
-        const organizer = await getTestOrganizer();
-
         const events = await prisma.event.findMany({
             where: {
-                organizer_id: organizer.id,
+                organizer_id: organizerId,
+            },
+            include: {
+                travel_options: true,
             },
             orderBy: {
-                starts_at: 'desc',
+                starts_at: 'asc',
             },
         });
 
@@ -39,65 +38,42 @@ eventRoutes.get('/', async (_req, res) => {
         });
     }
 });
+
 eventRoutes.post('/', async (req, res) => {
-    const body = req.body;
+    res.setHeader('Cache-Control', 'no-store');
 
-    if (
-        !body ||
-        typeof body.name !== 'string' ||
-        typeof body.eventLocation !== 'string' ||
-        typeof body.startsAt !== 'string' ||
-        typeof body.applicationDeadline !== 'string' ||
-        (body.description !== undefined &&
-            typeof body.description !== 'string')
-    ) {
-        res.status(400).json({
-            message: 'Eventets uppgifter är ogiltiga.',
+    const organizerId = req.session.organizerId;
+
+    if (!organizerId) {
+        res.status(401).json({
+            message: 'Du måste vara inloggad.',
         });
         return;
     }
 
-    const name = body.name.trim();
-    const location = body.eventLocation.trim();
-    const description = (body.description ?? '').trim();
-    const startsAt = new Date(body.startsAt);
-    const deadline = new Date(body.applicationDeadline);
+    const result = validateEvent(req.body, new Date());
 
-    if (
-        !name || name.length > 200 ||
-        !location || location.length > 300 ||
-        description.length > 5000
-    ) {
+    if (!result.valid) {
         res.status(400).json({
-            message: 'Kontrollera eventnamn, plats och beskrivning.',
+            message: result.message,
         });
         return;
     }
 
-    if (
-        !Number.isFinite(startsAt.getTime()) ||
-        !Number.isFinite(deadline.getTime())
-    ) {
-        res.status(400).json({
-            message: 'Ange giltiga datum och tider.',
-        });
-        return;
-    }
-
-    if (startsAt <= new Date() || deadline > startsAt) {
-        res.status(400).json({
-            message:
-                'Starten måste vara i framtiden och sista anmälan senast vid starten.',
-        });
-        return;
-    }
+    const {
+        name,
+        location,
+        description,
+        startsAt,
+        deadline,
+        travelOptions,
+    } = result.data;
 
     try {
-        const organizer = await getTestOrganizer();
 
         const event = await prisma.event.create({
             data: {
-                organizer_id: organizer.id,
+                organizer_id: organizerId,
                 name,
                 description: description || null,
                 event_location: location,
@@ -106,13 +82,20 @@ eventRoutes.post('/', async (req, res) => {
                 share_token: randomUUID(),
                 matching_status: 'NOT_STARTED',
                 travel_options: {
-                    create: {
-                        place_name: 'Standardstartplats – testalternativ',
-                        departure_time: new Date(
-                            startsAt.getTime() - 60 * 60 * 1000
-                        ),
-                        direction: 'TO_EVENT',
-                    },
+                    create: [
+                        ...travelOptions.map(option => ({
+                            place_name: option.placeName,
+                            departure_time: option.departureTime,
+                            direction: 'TO_EVENT',
+                        })),
+                        {
+                            place_name: location,
+                            departure_time: new Date(
+                                startsAt.getTime() + 4 * 60 * 60 * 1000
+                            ),
+                            direction: 'FROM_EVENT',
+                        },
+                    ],
                 },
             },
         });
@@ -126,23 +109,51 @@ eventRoutes.post('/', async (req, res) => {
     }
 });
 eventRoutes.put('/:id', async(req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+
+    const organizerId = req.session.organizerId;
+
+    if (!organizerId) {
+        res.status(401).json({
+            message: 'Du måste vara inloggad.',
+        });
+        return;
+    }
+
+    const result = validateEvent(req.body, new Date());
+
+    if (!result.valid) {
+        res.status(400).json({
+            message: result.message,
+        });
+        return;
+    }
     const {name,
         description,
-        eventLocation,
+        location,
         startsAt,
-        applicationDeadline,
-    } = req.body;
+        deadline,
+        travelOptions,
+    } = result.data;
 
     try{
-        const organizer = await getTestOrganizer();
-
         const event = await prisma.event.findFirst({
             where: {
                 id: req.params.id,
-                organizer_id: organizer.id,
+                organizer_id: organizerId,
             },
             select:{
                 id:true,
+                matching_status: true,
+                travel_options: {
+                    where: {
+                        direction: 'TO_EVENT',
+                    },
+
+                    select: {
+                        id: true,
+                    },
+                },
             },
         });
 
@@ -152,19 +163,100 @@ eventRoutes.put('/:id', async(req, res) => {
             return;
         }
 
-        const updatedEvent = await prisma.event.update({
-            where: {
-                id: event.id,
-            },
-            data: {
-                name,
-                description: description || null,
-                event_location: eventLocation,
-                starts_at: new Date(startsAt),
-                application_deadline: new Date(applicationDeadline),
-            },
-        });
+        if(event.matching_status !== 'NOT_STARTED') {
+            res.status(409).json({
+                message: 'Eventet kan inte redigeras eftersom matchningen redan har genomförts.',
+            });
+            return;
+        }
+        const submittedIds = travelOptions.map(option => option.id)
+            .filter((id): id is string => id !== undefined);
+        const existingIds = new Set(event.travel_options.map(option => option.id));
+        const idsToDelete = event.travel_options.map(option => option.id)
+            .filter(id => !submittedIds.includes(id));
 
+        if(submittedIds.some(id => !existingIds.has(id))){
+            res.status(400).json({
+                message: 'Ett resealternativ tillhör inte eventet.',
+            });
+            return;
+        }
+        if(idsToDelete.length > 0) {
+            const usedOption= await prisma.rideRegistration.findFirst({
+                where: {
+                    travel_option_id: {
+                        in: idsToDelete,
+                    },
+                },
+                select: {
+                    id: true,
+                },
+            });
+
+            if(usedOption){
+                res.status(409).json({
+                    message: 'En startplats kan inte tas bort eftersom deltagare redan har valt den.',
+                });
+                return;
+            }
+        }
+        const updatedEvent = await prisma.$transaction(async transaction => {
+            await transaction.event.update({
+                where: {
+                    id: event.id,
+                },
+                data: {
+                    name,
+                    description: description || null,
+                    event_location: location,
+                    starts_at: startsAt,
+                    application_deadline: deadline,
+
+                },
+            });
+
+            for(const option of travelOptions){
+                if(option.id){
+                    await transaction.travelOption.update({
+                        where: {
+                            id: option.id,
+                        },
+                        data: {
+                            place_name: option.placeName,
+                            departure_time: option.departureTime,
+                        },
+                    });
+                    } else{
+                    await transaction.travelOption.create({
+                        data: {
+                            event_id: event.id,
+                            place_name: option.placeName,
+                            departure_time: option.departureTime,
+                            direction: 'TO_EVENT',
+                        },
+                    });
+                }
+            }
+
+            if(idsToDelete.length > 0){
+                await transaction.travelOption.deleteMany({
+                    where: {
+                        id: {
+                            in: idsToDelete,
+                        },
+                    },
+                });
+            }
+
+            return transaction.event.findUnique({
+                where: {
+                    id: event.id,
+                },
+                include: {
+                    travel_options: true,
+                },
+            });
+        });
         res.json(updatedEvent);
     } catch(error){
         console.error(
@@ -174,14 +266,24 @@ eventRoutes.put('/:id', async(req, res) => {
             message: 'Kunde inte uppdatera event.',});
     }
 });
-eventRoutes.delete('/:id', async(req, res) => {
-    try{
-        const organizer = await getTestOrganizer();
 
+
+eventRoutes.delete('/:id', async(req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+
+    const organizerId = req.session.organizerId;
+
+    if (!organizerId) {
+        res.status(401).json({
+            message: 'Du måste vara inloggad.',
+        });
+        return;
+    }
+    try{
         const event = await prisma.event.findFirst({
             where: {
                 id: req.params.id,
-                organizer_id: organizer.id,
+                organizer_id: organizerId,
             },
             select:{
                 id:true,
@@ -192,28 +294,83 @@ eventRoutes.delete('/:id', async(req, res) => {
                 message: 'Eventet hittades inte.',})
             return;
         }
-        await prisma.$transaction([
-            prisma.rideRegistration.deleteMany({
+        await prisma.$transaction(async transaction => {
+            const registrations =
+                await transaction.rideRegistration.findMany({
+                    where: {
+                        event_id: event.id,
+                    },
+                    select: {
+                        id: true,
+                    },
+                });
+
+            const registrationIds = registrations.map(
+                registration => registration.id
+            );
+
+            const carpools = await transaction.carpool.findMany({
+                where: {
+                    driver_registration_id: {
+                        in: registrationIds,
+                    },
+                },
+                select: {
+                    id: true,
+                },
+            });
+
+            const carpoolIds = carpools.map(carpool => carpool.id);
+
+            await transaction.carpoolPassenger.deleteMany({
+                where: {
+                    OR: [
+                        {
+                            carpool_id: {
+                                in: carpoolIds,
+                            },
+                        },
+                        {
+                            passenger_registration_id: {
+                                in: registrationIds,
+                            },
+                        },
+                    ],
+                },
+            });
+
+            await transaction.carpool.deleteMany({
+                where: {
+                    id: {
+                        in: carpoolIds,
+                    },
+                },
+            });
+
+            await transaction.rideRegistration.deleteMany({
                 where: {
                     event_id: event.id,
                 },
-            }),
-            prisma.personalAccessLink.deleteMany({
+            });
+
+            await transaction.participantEvent.deleteMany({
                 where: {
                     event_id: event.id,
                 },
-            }),
-            prisma.travelOption.deleteMany({
+            });
+
+            await transaction.travelOption.deleteMany({
                 where: {
                     event_id: event.id,
                 },
-            }),
-            prisma.event.delete({
+            });
+
+            await transaction.event.delete({
                 where: {
                     id: event.id,
                 },
-            }),
-        ]);
+            });
+        });
 
         res.status(204).send();
     } catch(error){

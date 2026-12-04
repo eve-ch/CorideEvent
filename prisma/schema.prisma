@@ -32,8 +32,8 @@ model Event {
     share_token             String                  @unique
     matching_status         String
     travel_options          TravelOption[]
-    personal_access_links   PersonalAccessLink[]
     ride_registrations      RideRegistration[]
+    participant_events      ParticipantEvent[]
 }
 
 model TravelOption {
@@ -51,19 +51,27 @@ model Participant {
     first_name              String
     last_name               String
     email                   String                  @unique
-    personal_access_links   PersonalAccessLink[]
+    personal_access_link    PersonalAccessLink?
     ride_registrations      RideRegistration[]
+    participant_events      ParticipantEvent[]
 }
 
 model PersonalAccessLink {
-  id                String          @id @default(uuid())
-  event_id          String
-  event             Event           @relation(fields: [event_id], references: [id])
-  participant_id    String
-  participant       Participant     @relation(fields: [participant_id], references: [id])
-  token_hash        String          @unique
-  expires_at        DateTime
-  revoked_at        DateTime?
+    id                  String          @id @default(uuid())
+    participant_id      String          @unique
+    participant         Participant     @relation(fields: [participant_id], references: [id])
+    token_hash          String          @unique
+    encrypted_token     String
+    revoked_at          DateTime?
+}
+
+model ParticipantEvent {
+    participant_id      String
+    participant         Participant         @relation(fields: [participant_id], references: [id])
+    event_id            String
+    event               Event               @relation(fields: [event_id], references: [id])
+
+    @@id([participant_id, event_id])
 }
 
 model RideRegistration {
