@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import {calculateAccessLinkExpiry, isValidAccessToken, isAccessLinkExpired,} from '../../Backend/src/validation-and-services/accessLinkValidation';
+import {calculateAccessLinkExpiry, isValidAccessToken, isAccessLinkExpired,} from '../../Backend/src/validation-and-services/tokenValidation';
 
 
 test('[ID: U-T13, Krav: 3.4.9] expires seven days after event start', () => {
