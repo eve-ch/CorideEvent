@@ -2,7 +2,7 @@
 import { Router } from 'express';
 import { prisma } from '../../prisma';
 import { isValidAccessToken, hashToken } from '../../validation-and-services/tokenValidation';
-import { isEventDayPassed } from '../../dateCheck';
+import { isEventDayPassed, isEventExpiredFromMyEvents } from '../../dateCheck';
 
 
 const router = Router();
