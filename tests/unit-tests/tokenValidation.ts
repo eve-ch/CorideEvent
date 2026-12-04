@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { isValidAccessToken} from '../../Backend/src/validation-and-services/tokenValidation';
+import { isValidAccessToken, hashToken } from '../../Backend/src/validation-and-services/tokenValidation';
 
 
 test('[ID: U-T14] checks access token format', () => {
@@ -17,4 +17,13 @@ test('[ID: U-T14] checks access token format', () => {
     for (const { token, expected } of cases) {
         assert.equal(isValidAccessToken(token), expected, `Fel resultat för token ${JSON.stringify(token)}.`);
     }
+});
+
+test('[ID: U-T15] returns the expected hash', () => {
+    const result = hashToken('abc');
+
+    assert.equal(
+        result,
+        'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad'
+    );
 });
