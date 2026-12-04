@@ -142,15 +142,12 @@ function OrganizerMatches({ eventId }: { eventId: string }) {
                         className="organizer-carpool-card"
                         key={carpool.id}
                     >
-                      <h4>Samåkning</h4>
+                      <h4>Samåkningsgrupp</h4>
 
                       <div className="organizer-carpool-group">
                         <strong>Förare</strong>
                         <p>
-                          {driver.first_name} {driver.last_name}
-                        </p>
-                        <p className="organizer-carpool-email">
-                          {driver.email}
+                          {driver.first_name} {driver.last_name}, {driver.email}
                         </p>
                       </div>
 
@@ -169,11 +166,7 @@ function OrganizerMatches({ eventId }: { eventId: string }) {
                               return (
                                   <div key={participant.email}>
                                     <p>
-                                      {participant.first_name}{" "}
-                                      {participant.last_name}
-                                    </p>
-                                    <p className="organizer-carpool-email">
-                                      {participant.email}
+                                      {participant.first_name} {participant.last_name}, {participant.email}
                                     </p>
                                   </div>
                               );
