@@ -263,6 +263,17 @@ textarea:focus-visible {
   font-size: 13px;
 }
 
+.event-actions{
+  display: flex;
+  gap: 16px;
+  margin-top:24px;
+}
+
+.event-actions button {
+  width: auto;
+  flex: 1;
+}
+
 .role-selector {
   display: flex;
   gap: 12px;
