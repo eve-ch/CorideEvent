@@ -13,7 +13,7 @@ const router = Router();
 router.get('/access/:token/events', async (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
     const token = req.params.token;
-    if (!isValidToken(token)) {
+    if (!isValidAccessToken(token)) {
             res.status(404).json({
                 message: 'Den personliga länken är ogiltig.',
             });
@@ -95,7 +95,7 @@ router.get('/access/:token/events/:eventId', async (req, res) => {
     const token = req.params.token;
     const eventId = req.params.eventId;
 
-    if (!isValidToken(token)){
+    if (!isValidAccessToken(token)){
             res.status(404).json({
                 message: 'Den personliga länken är ogiltig.',
             });

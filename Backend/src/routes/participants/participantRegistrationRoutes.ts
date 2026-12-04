@@ -14,7 +14,7 @@ router.post('/access/:token/registrations', async (req, res) => {
     const token = req.params.token;
     const body = req.body;
 
-    if (!isValidToken(token)) {
+    if (!isValidAccessToken(token)) {
         res.status(404).json({
             message: 'Den personliga länken är ogiltig.',
         });
@@ -291,7 +291,7 @@ router.post('/access/:token/registrations', async (req, res) => {
 router.delete('/access/:token/registrations/:registrationId', async (req, res) => {
         const token = req.params.token;
 
-    if (!isValidToken(token)){
+    if (!isValidAccessToken(token)){
             res.status(404).json({
                 message: 'Den personliga länken är ogiltig.',
             });
@@ -399,7 +399,7 @@ router.put('/access/:token/registrations/:registrationId', async (req, res) => {
         const registrationId = req.params.registrationId;
         const body = req.body;
 
-    if (!isValidToken(token)) {
+    if (!isValidAccessToken(token)) {
             res.status(404).json({
                 message: 'Den personliga länken är ogiltig.',
             });
