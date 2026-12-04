@@ -4,8 +4,7 @@ import {
 } from '@playwright/test';
 
 export default defineConfig({
-    testDir: './playwright-tests',
-
+    testDir: './tests/playwright',
     /*
      * SQLite-databasen delas av testerna.
      * Därför körs ett test åt gången.
