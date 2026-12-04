@@ -385,7 +385,7 @@ function OrganizerPage() {
                       }}
                       />
                     </article>
-                    ): (
+                ): (
                 <article className="event-card detail-card">
                   <h2>{selectedEvent.name}</h2>
 
@@ -443,6 +443,7 @@ function OrganizerPage() {
                     </button>
                   </div>
                 </article>
+                )}
 
                 {/* EGET KORT FÖR MATCHNINGSSTATUS */}
                 <section className="event-card match-status-card">
@@ -452,7 +453,7 @@ function OrganizerPage() {
               </>
           ) : showForm ? (
               <EventForm
-                  onCreated={() => {
+                  onSaved={() => {
                     setShowForm(false);
                     setMessage('Eventet har sparats i databasen.');
                     setReload(value => value + 1);
