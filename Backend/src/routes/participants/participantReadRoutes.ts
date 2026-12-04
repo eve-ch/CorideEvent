@@ -1,7 +1,7 @@
 
 import { Router } from 'express';
 import { prisma } from '../../prisma';
-import { isValidToken, hashToken } from './participantHelpers';
+import { isValidAccessToken, hashToken } from '../../validation-and-services/tokenValidation';
 import { isEventDayPassed, isEventExpiredFromMyEvents } from '../../dateCheck';
 
 
@@ -71,10 +71,10 @@ router.get('/access/:token/events', async (req, res) => {
                     },
                 });
 
-            // Visa event fram till sju dagar efter eventdagen
+            // Visa endast event vars eventdag inte har passerat
             const events = participantEvents
                 .map(item => item.event)
-                .filter(event => !isEventExpiredFromMyEvents(event.starts_at));
+                .filter(event => !isEventDayPassed(event.starts_at));
             res.json({
                 firstName: link.participant.first_name,
                 events,

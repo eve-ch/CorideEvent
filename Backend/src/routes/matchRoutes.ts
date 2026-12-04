@@ -1,7 +1,7 @@
 import {Router} from 'express';
 export const matchRoutes = Router();
 import { prisma } from '../prisma';
-import { isValidAccessToken } from '../validation-and-services/accessLinkValidation';
+import { isValidAccessToken } from '../validation-and-services/tokenValidation';
 import { createHash } from 'node:crypto';
 import { isEventDayPassed } from '../dateCheck';
 import {matchMaking, type MatchedCarpool} from '../validation-and-services/matchingAlgorithm';

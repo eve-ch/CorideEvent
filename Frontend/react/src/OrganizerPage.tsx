@@ -360,7 +360,9 @@ function OrganizerPage() {
                     <dd>
                       {selectedEvent.matching_status === 'NOT_STARTED'
                           ? 'Inte påbörjad'
-                          : selectedEvent.matching_status}
+                          : selectedEvent.matching_status === 'COMPLETED'
+                              ? 'Genomförd'
+                              : selectedEvent.matching_status}
                     </dd>
 
                     <dt>Länk till eventet</dt>

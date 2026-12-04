@@ -1,6 +1,8 @@
 
 //Validation for links used in registerRoutes.ts, participantRoutes and tested in accessLink.test.ts
 
+import {createHash} from "node:crypto";
+
 type AccessLinkDates = {
     expires_at: Date;
     revoked_at: Date | null;
@@ -25,4 +27,10 @@ export function isAccessLinkExpired(
     now: Date
 ): boolean {
     return link.revoked_at !== null || link.expires_at <= now;
+}
+
+export function hashToken(token: string): string {
+    return createHash('sha256')
+        .update(token)
+        .digest('hex');
 }
