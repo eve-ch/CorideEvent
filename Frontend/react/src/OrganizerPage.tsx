@@ -11,6 +11,12 @@ type EventData = {
   application_deadline: string;
   matching_status: string;
   share_token: string;
+  travel_options: {
+        id:string;
+        place_name: string;
+        departure_time: string;
+        direction: string;
+    }[];
 };
 
 function formatDate(value: string) {
@@ -215,6 +221,8 @@ function OrganizerPage() {
   const [reload, setReload] = useState(0);
   const [message, setMessage] = useState('');
   const [selectedEvent, setSelectedEvent] = useState<EventData | null>(null);
+  const [editing, setEditing] = useState(false);
+  const [deleteError, setDeleteError] = useState('');
   const [now, setNow] = useState(() => Date.now());
   const [copyMessage, setCopyMessage] = useState('');
 
@@ -281,6 +289,36 @@ function OrganizerPage() {
     }
   }
 
+  async function deleteEvent() {
+    if (!selectedEvent) {
+      return;
+    }
+
+    const confirmed = window.confirm(`Vill du ta bort "${selectedEvent.name}"?`);
+
+    if (!confirmed) {
+      return;
+    }
+    setDeleteError('');
+    try {
+      const response = await fetch(`/api/events/${encodeURIComponent(selectedEvent.id)}`, {
+        method: 'DELETE',
+      });
+
+      if (!response.ok) {
+        const data = await response.json();
+        setDeleteError(data.message || 'Kunde inte ta bort eventet.');
+        return;
+      }
+
+      setSelectedEvent(null);
+      setMessage('Eventet har tagits bort.');
+      setReload(value => value + 1);
+    } catch {
+      setDeleteError('Kunde inte ansluta till servern.');
+    }
+  }
+
   async function handleLogout() {
     try {
       const response = await fetch('/api/auth/logout', {
@@ -310,28 +348,44 @@ function OrganizerPage() {
 
         <div className="page-title">
           <h1>
-            {showForm
-                ? 'Skapa event'
+            {showForm ? 'Skapa event'
                 : selectedEvent
-                    ? 'Eventinformation'
-                    : 'Admin – Mina event'}
+                    ? editing ?
+                        'Redigera event' : 'Eventinformation'
+                : 'Admin – Mina event'}
           </h1>
         </div>
 
         <main>
-          <p className="notice">
-            Lokal testversion: event tillhör testarrangören.
-          </p>
-
           {selectedEvent ? (
               <>
                 <button
                     className="secondary-button"
-                    onClick={() => setSelectedEvent(null)}
+                    onClick={() => {
+                      setSelectedEvent(null);
+                      setEditing(false);
+                      setDeleteError('');
+                    }}
                 >
                   ← Mina event
                 </button>
 
+                {editing? (
+                    <article className="event-card detail-card">
+                      <h2>Redigera event</h2>
+                      <EventForm event = {selectedEvent}
+                                 onSaved={() => {
+                                     setEditing(false);
+                      setSelectedEvent(null);
+                      setMessage('Ändringar har sparats.');
+                      setReload(value => value + 1);
+                      }}
+                      onCancel={() =>{
+                      setEditing(false);
+                      }}
+                      />
+                    </article>
+                    ): (
                 <article className="event-card detail-card">
                   <h2>{selectedEvent.name}</h2>
 
@@ -371,6 +425,23 @@ function OrganizerPage() {
                       {copyMessage && <p role="status">{copyMessage}</p>}
                     </dd>
                   </dl>
+                  {deleteError && (
+                      <p className="error" role="alert">
+                        {deleteError}
+                      </p>
+                  )}
+                  <div className="event-actions">
+                    <button type="button" className="secondary-button" onClick={() => {
+                    setDeleteError('');
+                    setEditing(true);
+                    }}
+                    >
+                        Redigera
+                      </button>
+                    <button type="button" className="secondary-button" onClick={deleteEvent}>
+                      Ta bort
+                    </button>
+                  </div>
                 </article>
 
                 {/* EGET KORT FÖR MATCHNINGSSTATUS */}
