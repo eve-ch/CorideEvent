@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { isValidAccessToken} from '../../Backend/src/validation-and-services/accessLinkValidation';
+import { isValidAccessToken} from '../../Backend/src/validation-and-services/tokenValidation';
 
 
 test('[ID: U-T14] checks access token format', () => {
