@@ -52,6 +52,8 @@ export default function PersonalEventPage({token,eventId}: {
             returnRegistration?: RegistrationData;
         } | null>(null);
 
+    const isDeadlinePassed = data !== null && new Date() >= new Date(data.event.application_deadline);
+
     useEffect(() => {
         const controller = new AbortController();
 
@@ -178,9 +180,6 @@ export default function PersonalEventPage({token,eventId}: {
                                 );
                                 setReload(v => v + 1);
                             }}
-                            onCancel={() => {
-                                setEditingRegistration(null);
-                            }}
                         />
                     </article>
                 ) : outboundRegistrations.length > 0 ? (
@@ -267,86 +266,87 @@ export default function PersonalEventPage({token,eventId}: {
                                         </dd>
                                     </dl>
 
-                                    <div
-                                        style={{
-                                            display: 'flex',
-                                            gap: '1rem',
-                                            marginTop: '1rem'
-                                        }}
-                                    >
-                                        <button
-                                            className="secondary-button"
-                                            onClick={() => {
-
-                                                const returnRegistration = returnRegistrations[0];
-
-                                                setEditingRegistration({
-                                                    outbound: registration,
-                                                    returnRegistration,
-                                                });
+                                    {!isDeadlinePassed && (
+                                        <div
+                                            style={{
+                                                display: 'flex',
+                                                gap: '1rem',
+                                                marginTop: '1rem'
                                             }}
                                         >
-                                            Redigera
-                                        </button>
+                                            <button
+                                                className="secondary-button"
+                                                onClick={() => {
 
-                                        <button
-                                            className="secondary-button"
-                                            onClick={async () => {
+                                                    const returnRegistration = returnRegistrations[0];
 
-                                                if (
-                                                    !confirm(
-                                                        'Är du säker på att du vill ta bort din anmälan?'
-                                                    )
-                                                ) {
-                                                    return;
-                                                }
+                                                    setEditingRegistration({
+                                                        outbound: registration,
+                                                        returnRegistration,
+                                                    });
+                                                }}
+                                            >
+                                                Redigera
+                                            </button>
 
-                                                try {
+                                            <button
+                                                className="secondary-button"
+                                                onClick={async () => {
 
-                                                    const response =
-                                                        await fetch(
-                                                            `/api/events/access/${encodeURIComponent(
-                                                                token
-                                                            )}/registrations/${registration.id}`,
-                                                            {
-                                                                method: 'DELETE',
-                                                            }
-                                                        );
-
-                                                    const data =
-                                                        await response.json();
-
-                                                    if (!response.ok) {
-
-                                                        alert(
-                                                            data.message ??
-                                                            'Kunde inte ta bort anmälan.'
-                                                        );
-
+                                                    if (
+                                                        !confirm(
+                                                            'Är du säker på att du vill ta bort din anmälan?'
+                                                        )
+                                                    ) {
                                                         return;
                                                     }
 
-                                                    setRegistrationMessage(
-                                                        'Anmälan har tagits bort.'
-                                                    );
+                                                    try {
 
-                                                    setReload(
-                                                        value => value + 1
-                                                    );
+                                                        const response =
+                                                            await fetch(
+                                                                `/api/events/access/${encodeURIComponent(
+                                                                    token
+                                                                )}/registrations/${registration.id}`,
+                                                                {
+                                                                    method: 'DELETE',
+                                                                }
+                                                            );
 
-                                                } catch {
+                                                        const data =
+                                                            await response.json();
 
-                                                    alert(
-                                                        'Kunde inte ta bort anmälan.'
-                                                    );
-                                                }
-                                            }}
-                                        >
-                                            Ta bort
-                                        </button>
+                                                        if (!response.ok) {
 
-                                    </div>
+                                                            alert(
+                                                                data.message ??
+                                                                'Kunde inte ta bort anmälan.'
+                                                            );
 
+                                                            return;
+                                                        }
+
+                                                        setRegistrationMessage(
+                                                            'Anmälan har tagits bort.'
+                                                        );
+
+                                                        setReload(
+                                                            value => value + 1
+                                                        );
+
+                                                    } catch {
+
+                                                        alert(
+                                                            'Kunde inte ta bort anmälan.'
+                                                        );
+                                                    }
+                                                }}
+                                            >
+                                                Ta bort
+                                            </button>
+
+                                        </div>
+                                    )}
                                 </div>
                             ))}
 
@@ -364,9 +364,6 @@ export default function PersonalEventPage({token,eventId}: {
                                         'Din samåkningsanmälan har sparats.'
                                     );
                                     setReload(value => value + 1);
-                                }}
-                                onCancel={() => {
-                                    setRegistrationMessage('');
                                 }}
                             />
                         </article>
