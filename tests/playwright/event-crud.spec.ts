@@ -1,57 +1,27 @@
 import {test, expect,} from '@playwright/test';
+import{hour, day, localDateTime, loginAsOrganizer,} from "./helpers";
 
-const hour= 60 *60 *1000;
-const day = 24 * hour;
-
-function localDateTime (date: Date) : string {
-    const localDate = new Date(date.getTime() - date.getTimezoneOffset() * 60_000);
-
-    return localDate.toISOString().slice(0, 16);
-}
 test('[ID: E2E-T1, Krav: 3.1.1, 3.1.2, 3.1.3, 3.1.5, 3.1.6, 3.1.8, 3.4.5 a] arrangören kan logga in, skapa och återse ett event',
     async ({ page }) => {
 
         const eventName = `Playwright-event-${Date.now()}`;
-
         const startsAt = new Date(Date.now() + 30 * day);
         const deadline = new Date(startsAt.getTime() - day);
         const departureTime = new Date(startsAt.getTime() - hour);
 
-    await page.goto('/');
-    await page.getByLabel(/email/i).fill('test@example.com');
-
-    await page.getByLabel(/lösenord/i).fill(
-        'CorideTest2026!'
-        );
-
-    await page.getByRole('button', {
-        name: /logga in/i,
-        }).click();
-
-    await expect(
-        page.getByRole('heading', {
-            name: /Mina event/i,
-            })
-        ).toBeVisible();
-
-    await expect(
-        page.getByRole('button', {
-            name: /Skapa nytt event/i,
-        })
-    ).toBeVisible();
+    await loginAsOrganizer(page);
 
     await page.getByRole('button', {
         name: /skapa nytt event/i,
     }).click();
 
-    await expect(
-        page.getByRole('heading', {
+    await expect(page.getByRole('heading', {
             name:'Skapa event',
             exact: true,
         })
     ).toBeVisible();
 
-    await expect( //hittar formulär genom dess label
+    await expect(
         page.getByLabel('Eventnamn *')
     ).toBeVisible();
 
@@ -132,3 +102,66 @@ test('[ID: E2E-T1, Krav: 3.1.1, 3.1.2, 3.1.3, 3.1.5, 3.1.6, 3.1.8, 3.4.5 a] arra
         'Ett event skapat genom playwright'
         );
 });
+
+test('[ID: E2E-T2, Krav: 3.1.4] arrangören kan kopiera länken till ett event',
+    async ({ page, context }) => {
+        await context.grantPermissions(['clipboard-read', 'clipboard-write',]);
+
+        await loginAsOrganizer(page);
+
+        const eventName = `Länktest-${Date.now()}`;
+        const startsAt = new Date(Date.now() + 30 * day);
+        const deadline = new Date(startsAt.getTime() - day);
+        const departureTime = new Date(startsAt.getTime() - hour);
+
+        const response = await page.request.post(
+            '/api/events',
+            {
+                data: {
+                    name: eventName,
+                    eventLocation: 'Helsingborg',
+                    description: 'Event för test av kopierad länk.',
+                    startsAt: startsAt.toISOString(),
+                    applicationDeadline: deadline.toISOString(),
+                    travelOptions: [
+                        {
+                            placeName: 'Helsingborg C',
+                            departureTime: departureTime.toISOString(),
+                        },
+                    ],
+                },
+            }
+        );
+
+        expect(response.status()).toBe(201);
+
+        await page.reload();
+
+        const eventCard = page.locator('article.event-card').filter({ hasText: eventName });
+
+        await expect(eventCard).toBeVisible();
+
+        await eventCard.getByRole('button', {
+            name: /Visa event/i,
+        }).click();
+
+        const linkInput = page.getByLabel('Länk till eventet');
+
+        await expect(linkInput).toBeVisible();
+
+        const displayedLink = await linkInput.inputValue();
+
+        expect(displayedLink).toMatch(/\/event\/[^/]+$/);
+
+        await page.getByRole('button', {
+            name: 'Kopiera',
+            exact: true,
+        }).click();
+
+        await expect(page.getByRole('status')).toContainText('Eventlänken har kopierats.');
+
+        const copiedLink = await page.evaluate(() => navigator.clipboard.readText());
+
+        expect(copiedLink).toBe(displayedLink);
+    }
+);
