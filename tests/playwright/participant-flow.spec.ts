@@ -176,3 +176,188 @@ test('[ID: E2E-T4, Krav: 3.2.2, 3.2.3, 3.2.6, 3.2.7, 3.2.11, 3.4.5 b] deltagaren
         await expect(registrationCard).toContainText('Registrerad');
     }
 );
+test('[ID: E2E-T5, Krav: 3.2.13 a-b, 3.2.14] deltagaren kan redigera och ta bort sin anmälan före deadline',
+    async ({ page }) => {
+        const fixture = await createParticipantAccess(page);
+
+        await page.goto(fixture.accessPath);
+
+        const eventCard = page.locator('article.event-card')
+            .filter({hasText: fixture.eventName,});
+
+        await eventCard.getByRole('button', {
+            name: /Visa event/i,
+        }).click();
+
+        // Skapa först en vanlig passageraranmälan.
+        await page.getByLabel('Startplats *')
+            .selectOption({ index: 1 });
+
+        await page.getByRole('button', {
+            name: 'Anmäl mig',
+            exact: true,
+        }).click();
+
+        await expect(page.getByText(
+                'Din samåkningsanmälan har sparats.',
+                { exact: true }
+            )
+        ).toBeVisible();
+
+        const registrationCard = page.locator('article.event-card.detail-card')
+            .filter({hasText: 'Din samåkningsanmälan',});
+
+        await expect(registrationCard).toBeVisible();
+
+        // Öppna redigeringsformuläret.
+        await registrationCard.getByRole('button', {
+            name: 'Redigera',
+            exact: true,
+        }).click();
+
+        await expect(page.getByRole('heading', {
+                name: 'Redigera anmälan',
+                exact: true,
+            })
+        ).toBeVisible();
+
+        // Ändra från passagerare till förare.
+        await page.getByRole('button', {
+            name: 'Förare',
+            exact: true,
+        }).click();
+
+        await page.getByLabel('Antal passagerarplatser i bilen *')
+            .fill('3');
+
+        // Lägg även till hemresa som förare.
+        await page.getByRole('button', {
+            name: 'Ja',
+            exact: true,
+        }).click();
+
+        await page.getByLabel('Antal passagerarplatser på hemresan *')
+            .fill('2');
+
+        await page.getByRole('button', {
+            name: 'Spara ändringar',
+            exact: true,
+        }).click();
+
+        await expect(page.getByText(
+                'Anmälan har uppdaterats.',
+                { exact: true }
+            )
+        ).toBeVisible();
+
+        await expect(registrationCard).toBeVisible();
+
+        await expect(registrationCard)
+            .toContainText('Förare');
+
+        await expect(registrationCard)
+            .toContainText('Anmäld hemresa som förare');
+
+        await expect( registrationCard.getByText('3', {
+                exact: true,
+            })
+        ).toBeVisible();
+
+        await expect(registrationCard.getByText('2', {
+                exact: true,
+            })
+        ).toBeVisible();
+
+        // Acceptera webbläsarens bekräftelseruta.
+        page.once('dialog', async dialog => {
+            expect(dialog.message()).toContain(
+                'Är du säker'
+            );
+
+            await dialog.accept();
+        });
+
+        await registrationCard.getByRole('button', {
+            name: 'Ta bort',
+            exact: true,
+        }).click();
+
+        await expect(page.getByText(
+                'Anmälan har tagits bort.',
+                { exact: true }
+            )
+        ).toBeVisible();
+
+        // När anmälan är borttagen ska formuläret
+        // för en ny anmälan visas igen.
+        await expect(page.getByRole('heading', {
+                name: 'Anmäl dig till samåkning',
+                exact: true,
+            })
+        ).toBeVisible();
+
+        await expect(registrationCard).toHaveCount(0);
+    }
+);
+
+test('[ID: E2E-T8, Krav: 3.2.9 a-b] efter deadline kan deltagaren inte redigera eller ta bort anmälan',
+    async ({ page }) => {
+        const fixture = await createParticipantAccess(page);
+
+        await page.goto(fixture.accessPath);
+
+        const eventCard = page.locator('article.event-card')
+            .filter({hasText: fixture.eventName,});
+
+        await eventCard.getByRole('button', {
+            name: /Visa event/i,
+        }).click();
+
+        // Skapa först en riktig anmälan.
+        await page.getByLabel('Startplats *')
+            .selectOption({ index: 1 });
+
+        await page.getByRole('button', {
+            name: 'Anmäl mig',
+            exact: true,
+        }).click();
+
+        await expect(page.getByText('Din samåkningsanmälan har sparats.',
+                { exact: true })
+        ).toBeVisible();
+
+        /*
+         * Hämta sidans riktiga API-svar men ersätt
+         * deadline med en tidpunkt i det förflutna.
+         */
+        await page.route(`**/api/events/access/*/events/${fixture.eventId}`,
+            async route => {
+                const response = await route.fetch();
+                const data = await response.json();
+
+                data.event.application_deadline = new Date(Date.now() - day).toISOString();
+
+                await route.fulfill({response, json: data,});
+            }
+        );
+
+        await page.reload();
+
+        const registrationCard = page.locator('article.event-card.detail-card')
+            .filter({hasText: 'Din samåkningsanmälan',});
+
+        await expect(registrationCard).toBeVisible();
+
+        await expect(registrationCard.getByRole('button', {
+                name: 'Redigera',
+                exact: true,
+            })
+        ).toHaveCount(0);
+
+        await expect(registrationCard.getByRole('button', {
+                name: 'Ta bort',
+                exact: true,
+            })
+        ).toHaveCount(0);
+    }
+);

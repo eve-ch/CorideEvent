@@ -87,7 +87,7 @@ app.listen(port, '127.0.0.1', () => {
 });
 
 
-//------------------Till matchning----------------------------
+//Till matchning
 let matchingIsRunning = false;
 
 //se om matchning skett/sker eller ska ske
@@ -104,7 +104,7 @@ async function checkMatchings() {
     }
 }
 
-//anropa direkt och sedan varje sekund så att matchning sker automatiskt när deadline passeras
+//anropa direkt och sedan varje minut så att matchning sker automatiskt när deadline passeras
 if (process.env.NODE_ENV !== 'test') {
     void checkMatchings();
 
