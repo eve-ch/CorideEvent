@@ -230,3 +230,17 @@ textarea {
   color: #1676ad;
 }
 
+@media (max-width: 600px) {
+  .event-card-header,
+  .match-direction-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .event-card-header .match-status,
+  .match-direction-header .match-status {
+    margin-left: 0;
+    align-self: flex-start;
+  }
+}
+

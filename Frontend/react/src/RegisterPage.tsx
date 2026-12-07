@@ -87,7 +87,8 @@ function ParticipantStartPage({ shareToken} : RegisterPageProps) {
             </header>
 
             <main>
-                <h1>Anmäl till event</h1>
+                <h1>Registrering till event</h1>
+                <p>Detta är en registrering för att få tillgång till eventet på din personliga anmälningssida. Vänligen fyll i informationen nedan för att få en länk till din anmälningssida.</p>
 
                 {loading && <p role="status">Hämtar event...</p>}
 
@@ -123,24 +124,21 @@ function ParticipantStartPage({ shareToken} : RegisterPageProps) {
                             <h2>Få din personliga länk</h2>
 
                             <div className="notice">
-                                <p>Efter registreringen får du en personlig länk till Mina event.</p>
-                                <p>Spara länken för att komma åt dina event igen.</p>
-                                <p>Observera: Länken skickas inte via mejl. Kopiera och spara den själv.</p>
+                                <p>Efter registreringen får du en personlig länk till dina event.</p>
+                                <p>Kopiera och spara länken för att komma åt dina event igen.</p>
+
                             </div>
 
                             {accessPath ? (
                                 <>
                                     <p role="status">
-                                        Du är nu registrerad till eventet! Din personliga länk är klar.
+                                        Du är nu registrerad till eventet! Din personliga länk är klar:
                                     </p>
 
-                                    <a href={accessPath}>
-                                        Till alla mina event →
-                                    </a>
+                                    <a href={accessPath}>Öppna mina event →</a>
                                 </>
                             ) : (
                                 <ParticipantStartForm
-                                    eventName={event.name}
                                     shareToken={shareToken}
                                     onCreated={setAccessPath}
                                 />
