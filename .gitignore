@@ -52,3 +52,6 @@ prisma/*.db-shm
 # IntelliJ IDEA project files
 .idea/
 *.iml
+
+prisma/playwright.db
+prisma/playwright.db-journal

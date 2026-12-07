@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {baseUrl, prisma, login, validEventBody, createEvent, createParticipantAccess} from './helper';
 import { randomUUID } from 'node:crypto';
 
-test('editing an event preserves existing travel option IDs', async () => {
+test('[ID: API-T19, Extra funktionalitet] edits an event preserves existing travel option IDs', async () => {
     assert.ok(prisma, 'Testdatabasen ska vara initierad.');
     const database = prisma;
     const cookie = await login();
@@ -22,8 +22,7 @@ test('editing an event preserves existing travel option IDs', async () => {
         'Eventet ska ha minst ett resealternativ.'
     );
 
-    const response = await fetch(
-        `${baseUrl}/api/events/${created.id}`,
+    const response = await fetch(`${baseUrl}/api/events/${created.id}`,
         {
             method: 'PUT',
             headers: {
@@ -36,8 +35,7 @@ test('editing an event preserves existing travel option IDs', async () => {
                 travelOptions: optionsBefore.map(option => ({
                     id: option.id,
                     placeName: option.place_name,
-                    departureTime:
-                        option.departure_time.toISOString(),
+                    departureTime: option.departure_time.toISOString(),
                 })),
             }),
         }
@@ -68,7 +66,7 @@ test('editing an event preserves existing travel option IDs', async () => {
     );
 });
 
-test('rejects editing an event after matching is completed', async () => {
+test('[ID: API-20, Extra funktionalitet] rejects editing an event after matching is completed', async () => {
     assert.ok(prisma, 'Testdatabasen ska vara initierad.');
     const database = prisma;
     const cookie = await login();
@@ -91,8 +89,7 @@ test('rejects editing an event after matching is completed', async () => {
         },
     });
 
-    const response = await fetch(
-        `${baseUrl}/api/events/${created.id}`,
+    const response = await fetch(`${baseUrl}/api/events/${created.id}`,
         {
             method: 'PUT',
             headers: {
@@ -105,8 +102,7 @@ test('rejects editing an event after matching is completed', async () => {
                 travelOptions: optionsBefore.map(option => ({
                     id: option.id,
                     placeName: option.place_name,
-                    departureTime:
-                        option.departure_time.toISOString(),
+                    departureTime: option.departure_time.toISOString(),
                 })),
             }),
         }
@@ -128,15 +124,14 @@ test('rejects editing an event after matching is completed', async () => {
     );
 });
 
-test('rejects removing a travel option used by a registration', async () => {
+test('[ID: API-T21 Extra funktionalitet] rejects removing a travel option used by a registration', async () => {
     assert.ok(prisma, 'Testdatabasen ska vara initierad.');
     const database = prisma;
 
     const fixture = await createParticipantAccess();
     const cookie = await login();
 
-    const registrationResponse = await fetch(
-        `${baseUrl}/api/events/access/${fixture.token}/registrations`,
+    const registrationResponse = await fetch(`${baseUrl}/api/events/access/${fixture.token}/registrations`,
         {
             method: 'POST',
             headers: {
@@ -152,11 +147,9 @@ test('rejects removing a travel option used by a registration', async () => {
 
     assert.equal(registrationResponse.status, 201);
 
-    const registration: { registrationId: string } =
-        await registrationResponse.json();
+    const registration: { registrationId: string } = await registrationResponse.json();
 
-    const response = await fetch(
-        `${baseUrl}/api/events/${fixture.event.id}`,
+    const response = await fetch(`${baseUrl}/api/events/${fixture.event.id}`,
         {
             method: 'PUT',
             headers: {
@@ -167,16 +160,11 @@ test('rejects removing a travel option used by a registration', async () => {
                 name: 'Detta namn ska inte sparas',
                 eventLocation: fixture.event.event_location,
                 description: fixture.event.description,
-                startsAt: new Date(
-                    fixture.event.starts_at
-                ).toISOString(),
-                applicationDeadline: new Date(
-                    fixture.event.application_deadline
-                ).toISOString(),
+                startsAt: new Date(fixture.event.starts_at).toISOString(),
+                applicationDeadline: new Date(fixture.event.application_deadline).toISOString(),
 
                 // Den använda startplatsens ID skickas inte med.
-                // Backend kommer därför att tolka detta som ett
-                // försök att ta bort den.
+                // Backend kommer därför att tolka detta som ett försök att ta bort den.
                 travelOptions: [
                     {
                         placeName: 'Ny startplats',
@@ -201,8 +189,7 @@ test('rejects removing a travel option used by a registration', async () => {
         'Den använda startplatsen ska finnas kvar.'
     );
 
-    const savedRegistration =
-        await database.rideRegistration.findUnique({
+    const savedRegistration = await database.rideRegistration.findUnique({
             where: {
                 id: registration.registrationId,
             },
@@ -232,7 +219,7 @@ test('rejects removing a travel option used by a registration', async () => {
     );
 });
 
-test('deletes a completed event and its related data', async () => {
+test('[ID: API- T22 Extra funktionalitet] deletes a completed event and its related data', async () => {
     assert.ok(prisma, 'Testdatabasen ska vara initierad.');
     const database = prisma;
 
@@ -288,8 +275,7 @@ test('deletes a completed event and its related data', async () => {
         },
     });
 
-    const accessLink =
-        await database.personalAccessLink.create({
+    const accessLink = await database.personalAccessLink.create({
             data: {
                 participant_id: driver.id,
                 token_hash: randomUUID(),
@@ -297,8 +283,7 @@ test('deletes a completed event and its related data', async () => {
             },
         });
 
-    const driverRegistration =
-        await database.rideRegistration.create({
+    const driverRegistration = await database.rideRegistration.create({
             data: {
                 event_id: event.id,
                 participant_id: driver.id,
@@ -309,8 +294,7 @@ test('deletes a completed event and its related data', async () => {
             },
         });
 
-    const passengerRegistration =
-        await database.rideRegistration.create({
+    const passengerRegistration = await database.rideRegistration.create({
             data: {
                 event_id: event.id,
                 participant_id: passenger.id,
@@ -342,8 +326,7 @@ test('deletes a completed event and its related data', async () => {
         },
     });
 
-    const response = await fetch(
-        `${baseUrl}/api/events/${event.id}`,
+    const response = await fetch(`${baseUrl}/api/events/${event.id}`,
         {
             method: 'DELETE',
             headers: {
@@ -354,64 +337,55 @@ test('deletes a completed event and its related data', async () => {
 
     assert.equal(response.status, 204);
 
-    assert.equal(
-        await database.event.findUnique({
+    assert.equal(await database.event.findUnique({
             where: { id: event.id },
         }),
         null
     );
 
-    assert.equal(
-        await database.travelOption.count({
+    assert.equal(await database.travelOption.count({
             where: { event_id: event.id },
         }),
         0
     );
 
-    assert.equal(
-        await database.rideRegistration.count({
+    assert.equal(await database.rideRegistration.count({
             where: { event_id: event.id },
         }),
         0
     );
 
-    assert.equal(
-        await database.participantEvent.count({
+    assert.equal(await database.participantEvent.count({
             where: { event_id: event.id },
         }),
         0
     );
 
-    assert.equal(
-        await database.carpool.findUnique({
+    assert.equal(await database.carpool.findUnique({
             where: { id: carpool.id },
         }),
         null
     );
 
-    assert.equal(
-        await database.carpoolPassenger.count({
+    assert.equal(await database.carpoolPassenger.count({
             where: { carpool_id: carpool.id },
         }),
         0
     );
 
-    assert.ok(
-        await database.participant.findUnique({
+    assert.ok(await database.participant.findUnique({
             where: { id: driver.id },
         }),
         'Föraren ska behållas.'
     );
 
-    assert.ok(
-        await database.participant.findUnique({
+    assert.ok(await database.participant.findUnique({
             where: { id: passenger.id },
         }),
         'Passageraren ska behållas.'
     );
 
-    assert.ok(
-        await database.personalAccessLink.findUnique({
+    assert.ok(await database.personalAccessLink.findUnique({
             where: { id: accessLink.id },
         }),
         'Den personliga länken ska behållas.'
