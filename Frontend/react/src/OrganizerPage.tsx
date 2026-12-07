@@ -352,7 +352,7 @@ function OrganizerPage() {
                 : selectedEvent
                     ? editing ?
                         'Redigera event' : 'Eventinformation'
-                : 'Admin – Mina event'}
+                : 'Mina event'}
           </h1>
         </div>
 
