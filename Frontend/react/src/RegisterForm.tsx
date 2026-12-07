@@ -2,12 +2,11 @@ import { useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 
 type ParticipantStartFormProps = {
-    eventName: string;
     shareToken: string;
     onCreated: (accessPath: string) => void;
 };
 
-function ParticipantStartForm({eventName, shareToken, onCreated,}: ParticipantStartFormProps) {
+function ParticipantStartForm({shareToken, onCreated,}: ParticipantStartFormProps) {
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState('');
 
@@ -101,7 +100,6 @@ function ParticipantStartForm({eventName, shareToken, onCreated,}: ParticipantSt
             className="event-form"
             onSubmit={handleSubmit}
         >
-            <h2>{eventName}</h2>
 
             <p>
                 Ange dina uppgifter för att registrera dig.
