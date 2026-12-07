@@ -38,7 +38,7 @@ async ({page, context}) => {
 
     await expect (
         page.getByRole('heading', {
-            name: 'Anmäl till event', exact: true,
+            name: 'Registrering till event', exact: true,
         })
     ).toBeVisible();
 
@@ -66,7 +66,7 @@ async ({page, context}) => {
     ).toContainText('Du är nu registrerad till eventet!');
 
     const personalLink = page.getByRole('link', {
-        name: /Till alla mina event/i,
+        name: /Öppna mina event/i,
     });
 
     await expect ( personalLink).toBeVisible();
