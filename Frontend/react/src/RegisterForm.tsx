@@ -117,6 +117,7 @@ function ParticipantStartForm({eventName, shareToken, onCreated,}: ParticipantSt
                     name="firstName"
                     required
                     maxLength={254}
+                    placeholder="Fyll i förnamn"
                 />
             </div>
 
@@ -130,6 +131,7 @@ function ParticipantStartForm({eventName, shareToken, onCreated,}: ParticipantSt
                     name="lastName"
                     required
                     maxLength={100}
+                    placeholder="Fyll i efternamn"
                 />
             </div>
 
@@ -144,8 +146,13 @@ function ParticipantStartForm({eventName, shareToken, onCreated,}: ParticipantSt
                     type="email"
                     required
                     maxLength={255}
+                    placeholder="namn@exempel.com"
                 />
             </div>
+
+            <p className="notice">
+                * Obligatoriska fält.
+            </p>
 
             {error && (
                 <p
