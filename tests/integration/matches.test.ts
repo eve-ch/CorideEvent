@@ -10,7 +10,7 @@ const matchBaseUrl = `${baseUrl}/api/events`;
 const day = 24 * 60 * 60 * 1000;
 
 
-// ----------------- HJÄLPFUNKTIONER -----------------
+// HJÄLPFUNKTIONER
 
 // Skapar ett event direkt i testdatabasen.
 async function createMatchEvent(deadlinePassed = false) {
@@ -142,7 +142,7 @@ function runTestMatchings() {
     );
 }
 
-//-------------------------TEST---------------------------
+//TEST
 
 test('[ID: API-T15, Krav: 3.3.4] runs matching after the deadline', async () => {
     assert.ok(prisma);

@@ -7,11 +7,7 @@ type ParticipantStartFormProps = {
     onCreated: (accessPath: string) => void;
 };
 
-function ParticipantStartForm({
-                                  eventName,
-                                  shareToken,
-                                  onCreated,
-                              }: ParticipantStartFormProps) {
+function ParticipantStartForm({eventName, shareToken, onCreated,}: ParticipantStartFormProps) {
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState('');
 

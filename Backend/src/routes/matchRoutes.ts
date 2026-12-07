@@ -8,7 +8,7 @@ import {matchMaking, type MatchedCarpool} from '../validation-and-services/match
 
 
 
-//------------------ROUTES---------------------------------
+//ROUTES
 
 //Hämta matchning för ett specifikt event som kan användas av arrangörer för att visa matchningsresultat på deras sida
 matchRoutes.get('/:eventId/matches', async (req, res) => {
