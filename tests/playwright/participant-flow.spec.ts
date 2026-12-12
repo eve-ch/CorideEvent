@@ -282,7 +282,7 @@ test('[ID: E2E-T5, Krav: 3.2.13 a-b, 3.2.14] deltagaren kan redigera och ta bort
             exact: true,
         }).click();
 
-        await closeConfirmation('Tack för din anmälan! Din samåkningsanmälan har sparats.');
+        await closeConfirmation('Din samåkningsanmälan har sparats.');
 
         await expect(page.getByRole('heading', {
                 name: 'Din samåkningsanmälan',

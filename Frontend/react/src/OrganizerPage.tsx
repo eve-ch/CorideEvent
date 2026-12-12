@@ -224,6 +224,7 @@ function OrganizerMatches({ eventId }: { eventId: string }) {
     );
   }
 
+
   return (
       <div className="organizer-matches">
         <h2>Samåkningsmatchningar</h2>
@@ -400,7 +401,10 @@ function OrganizerPage() {
       setError('Kunde inte kontakta servern för att logga ut.');
     }
   }
-
+  const selectedEventDeadlinePassed = selectedEvent !== null &&
+      now >= Date.parse(
+          selectedEvent.application_deadline
+      );
   return (
       <div className="app">
         <header>
@@ -562,17 +566,26 @@ function OrganizerPage() {
                           </p>
                       )}
 
+                      {selectedEventDeadlinePassed && (
+                          <p className="notice">
+                            Sista anmälningsdagen har passerat.
+                            Eventet kan inte längre redigeras.
+                          </p>
+                      )}
+
                       <div className="event-actions">
-                        <button
-                            type="button"
-                            className="secondary-button"
-                            onClick={() => {
-                              setDeleteError('');
-                              setEditing(true);
-                            }}
-                        >
-                          Redigera
-                        </button>
+                        {!selectedEventDeadlinePassed && (
+                            <button
+                                type="button"
+                                className="secondary-button"
+                                onClick={() => {
+                                  setDeleteError('');
+                                  setEditing(true);
+                                }}
+                            >
+                              Redigera
+                            </button>
+                        )}
 
                         <button
                             type="button"
