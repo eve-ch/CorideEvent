@@ -1,10 +1,37 @@
 import {test, expect,} from '@playwright/test';
-import{hour, day, localDateTime, loginAsOrganizer,} from "./helpers";
+import {hour, day, loginAsOrganizer,} from './helpers';
+
+function formatDateForInput(date: Date): string {
+    const dateDay = String(
+        date.getDate()
+    ).padStart(2, '0');
+
+    const month = String(
+        date.getMonth() + 1
+    ).padStart(2, '0');
+
+    const year = date.getFullYear();
+
+    return `${dateDay}/${month}/${year}`;
+}
+
+function formatTimeForInput(date: Date): string {
+    const hours = String(
+        date.getHours()
+    ).padStart(2, '0');
+
+    const minutes = String(
+        date.getMinutes()
+    ).padStart(2, '0');
+
+    return `${hours}:${minutes}`;
+}
 
 test('[ID: E2E-T1, Krav: 3.1.1, 3.1.2, 3.1.3, 3.1.5, 3.1.6, 3.1.8, 3.4.5 a] arrangören kan logga in, skapa och återse ett event',
     async ({ page }) => {
+        const eventName =
+            `Playwright-event-${Date.now()}`;
 
-        const eventName = `Playwright-event-${Date.now()}`;
         const startsAt = new Date(Date.now() + 30 * day);
         const deadline = new Date(startsAt.getTime() - day);
         const departureTime = new Date(startsAt.getTime() - hour);
@@ -16,54 +43,164 @@ test('[ID: E2E-T1, Krav: 3.1.1, 3.1.2, 3.1.3, 3.1.5, 3.1.6, 3.1.8, 3.4.5 a] arra
     }).click();
 
     await expect(page.getByRole('heading', {
-            name:'Skapa event',
+            name: 'Skapa event',
             exact: true,
         })
     ).toBeVisible();
 
+    const eventNameInput =
+        page.getByLabel(
+            'Eventnamn *',
+            { exact: true }
+        );
+
+    const locationInput =
+        page.getByLabel(
+            'Plats *',
+            { exact: true }
+        );
+
+    const startDateInput =
+        page.getByLabel(
+            'Startdatum *',
+            { exact: true }
+        );
+
+    const startTimeInput =
+        page.getByLabel(
+            'Starttid *',
+            { exact: true }
+        );
+
+    const deadlineDateInput =
+        page.getByLabel(
+            'Sista anmälningsdag *',
+            { exact: true }
+        );
+
+    const deadlineTimeInput =
+        page.getByLabel(
+            'Sista anmälningstid *',
+            { exact: true }
+        );
+
+    const pickupLocationInput =
+        page.getByLabel(
+            'Upphämtningsplats 1 *',
+            { exact: true }
+        );
+
+    const departureDateInput =
+        page.getByLabel(
+            'Avresedatum *',
+            { exact: true }
+        );
+
+    const departureTimeInput =
+        page.getByLabel(
+            'Avresetid *',
+            { exact: true }
+        );
+
+    const descriptionInput =
+        page.getByLabel(
+            'Beskrivning',
+                { exact: true }
+        );
+
     await expect(
-        page.getByLabel('Eventnamn *')
+        eventNameInput
     ).toBeVisible();
 
     await expect(
-        page.getByLabel('Plats *')
+        locationInput
     ).toBeVisible();
 
     await expect(
-        page.getByLabel('Startdatum och tid *')
+        startDateInput
     ).toBeVisible();
 
     await expect(
-        page.getByLabel('Sista anmälningsdag och tid *')
+        startTimeInput
     ).toBeVisible();
 
     await expect(
-        page.getByLabel('Beskrivning')
+        deadlineDateInput
     ).toBeVisible();
 
-    await page.getByLabel('Eventnamn *').fill(eventName);
+    await expect(
+        deadlineTimeInput
+    ).toBeVisible();
 
-    await page.getByLabel('Plats *').fill('Helsingborg Arena');
+    await expect(
+        pickupLocationInput
+    ).toBeVisible();
 
-    await page.getByLabel('Startdatum och tid *').fill(localDateTime(startsAt));
+    await expect(
+        departureDateInput
+    ).toBeVisible();
 
-    await page.getByLabel('Sista anmälningsdag och tid *').fill(localDateTime(deadline));
+    await expect(
+        departureTimeInput
+    ).toBeVisible();
 
-    await page.getByLabel('Startplats 1 *').fill('Helsingborg C');
+    await expect(
+        descriptionInput
+    ).toBeVisible();
 
-    await page.getByLabel('Avresetid *').fill(localDateTime(departureTime));
+    await eventNameInput.fill(eventName);
 
-    await page.getByLabel('Beskrivning').fill('Ett event skapat genom playwright');
+    await locationInput.fill('Helsingborg Arena');
+
+    await startDateInput.fill(formatDateForInput(startsAt));
+
+    await startTimeInput.fill(formatTimeForInput(startsAt));
+
+    await deadlineDateInput.fill(formatDateForInput(deadline));
+
+    await deadlineTimeInput.fill(formatTimeForInput(deadline));
+
+    await pickupLocationInput.fill('Helsingborg C');
+
+    await departureDateInput.fill(
+        formatDateForInput(
+            departureTime
+        )
+    );
+
+    await departureTimeInput.fill(
+        formatTimeForInput(
+            departureTime
+        )
+    );
+
+    await descriptionInput.fill('Ett event skapat genom playwright');
 
     await page.getByRole('button', {
         name: 'Skapa event', exact: true,
     }).click();
 
-    await expect(
-        page.getByText('Eventet har sparats i databasen')
-    ).toBeVisible();
+    const confirmationDialog =
+        page.getByRole('dialog', {
+            name: 'Klart!',
+        });
 
-    const eventCard = page.locator('article.event-card').filter({hasText: eventName});
+    await expect(
+        confirmationDialog
+    ).toContainText(
+        'Eventet har skapats.'
+    );
+
+    await confirmationDialog
+        .getByRole('button', {
+            name: 'Stäng', exact: true,
+        }).click();
+
+    await expect(
+        confirmationDialog
+    ).toBeHidden();
+
+    const eventCard = page.locator('article.event-card').filter({hasText: eventName,});
 
     await expect(eventCard).toBeVisible();
 
@@ -130,8 +267,7 @@ test('[ID: E2E-T2, Krav: 3.1.4] arrangören kan kopiera länken till ett event',
                         },
                     ],
                 },
-            }
-        );
+            });
 
         expect(response.status()).toBe(201);
 

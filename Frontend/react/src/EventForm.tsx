@@ -308,6 +308,9 @@ function EventForm({event, onSaved, onCancel,}: EventFormProps) {
 
     return (
         <form className="event-form" onSubmit={handleSubmit}>
+            <p className="notice">
+                * Obligatoriska fält. Tider anges i din lokala tidszon.
+            </p>
             <div>
                 <label htmlFor="name">Eventnamn *</label>
                 <input
@@ -510,10 +513,6 @@ function EventForm({event, onSaved, onCancel,}: EventFormProps) {
                     placeholder="Beskriv eventet kort"
                 />
             </div>
-
-            <p className="notice">
-                * Obligatoriska fält. Tider anges i din lokala tidszon.
-            </p>
 
             {error && (
                 <p
