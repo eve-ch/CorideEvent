@@ -50,15 +50,15 @@ main {
 }
 
 .notice {
+  margin: 0 0 28px;
   color: #638396;
   font-size: 13px;
-  margin: 0 0 28px;
 }
 
 .section-label {
+  margin-bottom: 20px;
   color: #7197ac;
   font-size: 14px;
-  margin-bottom: 20px;
 }
 
 .event-card {
@@ -130,6 +130,8 @@ button:disabled {
   cursor: wait;
 }
 
+/* Eventformulär */
+
 .event-form {
   display: grid;
   gap: 20px;
@@ -151,6 +153,7 @@ button:disabled {
   padding: 17px;
   border: 1px solid #d9edf8;
   border-radius: 15px;
+  box-sizing: border-box;
   background: white;
   color: #163443;
 }
@@ -163,19 +166,88 @@ button:disabled {
 .event-form .primary-button {
   margin-bottom: 0;
 }
-.event-form .section-label {
-  margin: 0 0 20px;
-}
 
 .event-form .section-label {
   margin: 0 0 20px;
 }
+
+/* Datum och tid */
+
+.date-time-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.date-time-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  min-width: 0;
+}
+
+.date-time-field input {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.date-input-control {
+  position: relative;
+}
+
+.date-input-control > input[type="text"] {
+  padding-right: 56px;
+}
+
+.date-picker-button {
+  position: absolute;
+  top: 50%;
+  right: 12px;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #163443;
+  cursor: pointer;
+}
+
+.date-picker-button svg {
+  width: 23px;
+  height: 23px;
+}
+
+.date-picker-button:hover {
+  background: #eaf6fd;
+  color: #198bc3;
+}
+
+.date-picker-button:focus-visible {
+  outline: 3px solid #8bc53f;
+  outline-offset: 2px;
+}
+
+.event-form .native-date-picker {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Upphämtningsplatser och avresetider */
 
 .travel-option-editor {
   margin-bottom: 20px;
 }
 
-.travel-option-editor input + label {
+.travel-option-editor > .date-time-row {
   margin-top: 20px;
 }
 
@@ -183,17 +255,7 @@ button:disabled {
   margin-top: 20px;
 }
 
-.travel-option-editor {
-  margin-bottom: 20px;
-}
-
-.travel-option-editor input + label {
-  margin-top: 20px;
-}
-
-.travel-option-editor .secondary-button {
-  margin-top: 20px;
-}
+/* Felmeddelanden och fokus */
 
 .error {
   color: #ad3542;
@@ -201,10 +263,13 @@ button:disabled {
 
 button:focus-visible,
 input:focus-visible,
-textarea:focus-visible {
+textarea:focus-visible,
+select:focus-visible {
   outline: 3px solid #8bc53f;
   outline-offset: 3px;
 }
+
+/* Eventdetaljer */
 
 .detail-card {
   margin-top: 20px;
@@ -240,6 +305,8 @@ textarea:focus-visible {
   white-space: normal;
 }
 
+/* Delningslänk */
+
 .event-share input {
   width: 100%;
   min-width: 0;
@@ -263,16 +330,20 @@ textarea:focus-visible {
   font-size: 13px;
 }
 
-.event-actions{
+/* Eventknappar */
+
+.event-actions {
   display: flex;
   gap: 16px;
-  margin-top:24px;
+  margin-top: 24px;
 }
 
 .event-actions button {
   width: auto;
   flex: 1;
 }
+
+/* Val av deltagarroll */
 
 .role-selector {
   display: flex;
@@ -282,10 +353,10 @@ textarea:focus-visible {
 
 .role-card {
   flex: 1;
+  padding: 16px;
   border: 2px solid #d7e5f3;
   border-radius: 16px;
   background: white;
-  padding: 16px;
   cursor: pointer;
   font-weight: 600;
   transition: 0.2s;
@@ -296,10 +367,12 @@ textarea:focus-visible {
 }
 
 .role-card.selected {
+  border-color: #2387c6;
   background: #2387c6;
   color: white;
-  border-color: #2387c6;
 }
+
+/* Resealternativ */
 
 .travel-card {
   margin-top: 16px;
@@ -307,18 +380,19 @@ textarea:focus-visible {
 
 .travel-card select {
   width: 100%;
+  padding: 12px;
   border: 2px solid #d7e5f3;
   border-radius: 12px;
-  padding: 12px;
-  font-size: 16px;
   background: white;
+  font-size: 16px;
 }
 
 #offeredSeats {
   width: 100%;
+  padding: 12px;
   border: 2px solid #d7e5f3;
   border-radius: 12px;
-  padding: 12px;
+  box-sizing: border-box;
 }
 
 .logout-button {
@@ -326,6 +400,7 @@ textarea:focus-visible {
   padding: 10px 16px;
 }
 
+/* Arrangörens matchningar */
 
 .organizer-matches {
   margin-top: 32px;
@@ -334,15 +409,15 @@ textarea:focus-visible {
 }
 
 .organizer-matches > h2 {
+  margin-bottom: 8px;
   color: #163443;
   font-size: 22px;
-  margin-bottom: 8px;
 }
 
 .organizer-match-summary {
+  margin-bottom: 28px;
   color: #638396;
   font-size: 14px;
-  margin-bottom: 28px;
 }
 
 .organizer-match-section {
@@ -358,16 +433,16 @@ textarea:focus-visible {
 }
 
 .organizer-match-heading h3 {
+  margin: 0;
   color: #163443;
   font-size: 19px;
-  margin: 0;
 }
 
 .organizer-match-count {
-  background: #d9efff;
-  color: #1676ad;
   padding: 7px 12px;
   border-radius: 20px;
+  background: #d9efff;
+  color: #1676ad;
   font-size: 12px;
   font-weight: 700;
   white-space: nowrap;
@@ -376,14 +451,14 @@ textarea:focus-visible {
 .organizer-carpool-card {
   padding: 20px;
   margin-bottom: 16px;
-  background: #f7fbfe;
   border: 1px solid #d9edf8;
   border-radius: 16px;
+  background: #f7fbfe;
 }
 
 .organizer-carpool-card h4 {
-  color: #198bc3;
   margin: 0 0 18px;
+  color: #198bc3;
   font-size: 16px;
 }
 
@@ -412,15 +487,15 @@ textarea:focus-visible {
 }
 
 .organizer-carpool-travel p {
+  margin: 8px 0;
   color: #638396;
   font-size: 14px;
-  margin: 8px 0;
 }
 
 .organizer-no-matches {
   padding: 16px;
-  background: #f7fbfe;
   border-radius: 12px;
+  background: #f7fbfe;
   color: #638396;
   font-size: 14px;
 }
@@ -428,7 +503,35 @@ textarea:focus-visible {
 .match-status-card {
   margin-top: 24px;
   padding: 28px;
-  background: white;
   border-radius: 18px;
+  background: white;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
+}
+
+/* Mobilanpassning */
+
+@media (max-width: 560px) {
+  header,
+  main,
+  .page-title {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  .date-time-row {
+    grid-template-columns: 1fr;
+  }
+
+  .event-actions,
+  .role-selector {
+    flex-direction: column;
+  }
+
+  .detail-card dd.event-share {
+    grid-template-columns: 1fr;
+  }
+
+  .event-share .secondary-button {
+    width: 100%;
+  }
 }
