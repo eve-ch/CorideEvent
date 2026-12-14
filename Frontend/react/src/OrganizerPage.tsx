@@ -224,7 +224,6 @@ function OrganizerMatches({ eventId }: { eventId: string }) {
     );
   }
 
-
   return (
       <div className="organizer-matches">
         <h2>Samåkningsmatchningar</h2>
@@ -233,15 +232,8 @@ function OrganizerMatches({ eventId }: { eventId: string }) {
           Totalt {carpools.length} samåkningar för eventet.
         </p>
 
-        {renderDirection(
-            'Till eventet',
-            toEvent
-        )}
-
-        {renderDirection(
-            'Hem från eventet',
-            fromEvent
-        )}
+        {renderDirection("Till eventet", toEvent)}
+        {renderDirection("Hem från eventet", fromEvent)}
       </div>
   );
 }
@@ -281,13 +273,9 @@ function OrganizerPage() {
       setError('');
 
       try {
-        const response = await fetch(
-            '/api/events',
-            {
-              signal:
-              controller.signal,
-            }
-        );
+        const response = await fetch('/api/events', {
+          signal: controller.signal,
+        });
 
         if (!response.ok) {
           throw new Error('Kunde inte hämta event.');
@@ -327,10 +315,7 @@ function OrganizerPage() {
     setCopyMessage('');
 
     try {
-      await navigator.clipboard.writeText(
-          link
-      );
-
+      await navigator.clipboard.writeText(link);
       setCopyMessage('Eventlänken har kopierats.');
     } catch {
       setCopyMessage(
@@ -344,9 +329,7 @@ function OrganizerPage() {
       return;
     }
 
-    const confirmed = window.confirm(
-        `Vill du ta bort "${selectedEvent.name}"?`
-    );
+    const confirmed = window.confirm(`Vill du ta bort "${selectedEvent.name}"?`);
 
     if (!confirmed) {
       return;
@@ -355,14 +338,9 @@ function OrganizerPage() {
     setDeleteError('');
 
     try {
-      const response = await fetch(
-          `/api/events/${encodeURIComponent(
-              selectedEvent.id
-          )}`,
-          {
-            method: 'DELETE',
-          }
-      );
+      const response = await fetch(`/api/events/${encodeURIComponent(selectedEvent.id)}`, {
+        method: 'DELETE',
+      });
 
       if (!response.ok) {
         const data = await response.json();
@@ -374,9 +352,7 @@ function OrganizerPage() {
       setEditing(false);
       setCopyMessage('');
       setMessage('Eventet har tagits bort.');
-      setReload(
-          value => value + 1
-      );
+      setReload(value => value + 1);
     } catch {
       setDeleteError('Kunde inte ansluta till servern.');
     }
@@ -384,12 +360,9 @@ function OrganizerPage() {
 
   async function handleLogout() {
     try {
-      const response = await fetch(
-          '/api/auth/logout',
-          {
-            method: 'POST',
-          }
-      );
+      const response = await fetch('/api/auth/logout', {
+        method: 'POST',
+      });
 
       if (!response.ok) {
         setError('Kunde inte logga ut. Försök igen.');
@@ -427,13 +400,11 @@ function OrganizerPage() {
 
         <div className="page-title">
           <h1>
-            {showForm
-                ? 'Skapa event'
+            {showForm ? 'Skapa event'
                 : selectedEvent
-                    ? editing
-                        ? 'Redigera event'
-                        : 'Eventinformation'
-                    : 'Admin – Mina event'}
+                    ? editing ?
+                        'Redigera event' : 'Eventinformation'
+                : 'Mina event'}
           </h1>
         </div>
 
@@ -522,24 +493,14 @@ function OrganizerPage() {
                                   : selectedEvent.matching_status}
                         </dd>
 
-                        <dt>
-                          Länk till eventet
-                        </dt>
-
-                        <dd className="event-share">
-                          <input
-                              aria-label="Länk till eventet"
-                              type="text"
-                              readOnly
-                              value={
-                                  `${window.location.origin}` +
-                                  `/event/` +
-                                  selectedEvent.share_token
-                              }
-                              onFocus={event =>
-                                  event.currentTarget.select()
-                              }
-                          />
+                    <dt>Länk till eventet</dt>
+                    <dd className="event-share">
+                      <input aria-label="Länk till eventet" type="text" readOnly
+                          value={
+                            `${window.location.origin}/event/${selectedEvent.share_token}`
+                          }
+                          onFocus={e => e.currentTarget.select()}
+                      />
 
                           <button
                               type="button"
@@ -608,10 +569,8 @@ function OrganizerPage() {
               <EventForm
                   onSaved={() => {
                     setShowForm(false);
-                    setMessage('Eventet har skapats.');
-                    setReload(
-                        value => value + 1
-                    );
+                    setMessage('Eventet har sparats i databasen.');
+                    setReload(value => value + 1);
                   }}
                   onCancel={() => {
                     setShowForm(false);
@@ -652,74 +611,40 @@ function OrganizerPage() {
                       <button
                           type="button"
                           className="secondary-button"
-                          onClick={() =>
-                              setReload(
-                                  value => value + 1
-                              )
-                          }
+                          onClick={() => setReload(value => value + 1)}
                       >
                         Försök igen
                       </button>
                     </div>
                 )}
 
-                {!loading &&
-                    !error &&
-                    events.length === 0 && (
-                        <p>
-                          Inga event ännu.
-                        </p>
-                    )}
+                {!loading && !error && events.length === 0 && (
+                    <p>Inga event ännu.</p>
+                )}
 
-                {!loading &&
-                    !error &&
-                    events.map(event => (
-                        <article
-                            className="event-card"
-                            key={event.id}
-                        >
-                          <h2>
-                            {event.name}
-                          </h2>
+                {!loading && !error && events.map(event => (
+                    <article className="event-card" key={event.id}>
+                      <h2>{event.name}</h2>
 
-                          <p>
-                            Datum:{' '}
-                            {formatDate(
-                                event.starts_at
-                            )}
-                          </p>
+                      <p>Datum: {formatDate(event.starts_at)}</p>
+                      <p>Plats: {event.event_location}</p>
 
-                          <p>
-                            Plats:{' '}
-                            {
-                              event.event_location
-                            }
-                          </p>
-
-                          <span
-                              className={
-                                now <=
-                                Date.parse(
-                                    event.application_deadline
-                                )
+                        <span
+                            className={
+                                now <= Date.parse(event.application_deadline)
                                     ? 'badge badge-open'
                                     : 'badge badge-closed'
-                              }
-                          >
-                                        {now <=
-                                        Date.parse(
-                                            event.application_deadline
-                                        )
-                                            ? 'Anmälan öppen'
-                                            : 'Anmälan stängd'}
-                                    </span>
+                            }
+                        >
+                         {now <= Date.parse(event.application_deadline)
+                          ? 'Anmälan öppen'
+                          : 'Anmälan stängd'}
+                        </span>
 
-                          <p className="deadline">
-                            Sista anmälan:{' '}
-                            {formatDate(
-                                event.application_deadline
-                            )}
-                          </p>
+                      <p className="deadline">
+                        Sista anmälan:{' '}
+                        {formatDate(event.application_deadline)}
+                      </p>
 
                           <button
                               type="button"

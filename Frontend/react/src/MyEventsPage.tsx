@@ -133,13 +133,14 @@ export default function MyEventsPage({
 
     return (
         <div className="app">
-            <header className="my-events-header">
-                <div className="logo">
-                    CO<span>R</span>IDE
-                </div>
-
-                <h1 className="my-events-page-title">Mina event</h1>
+            <header className="participant-page-header">
+                <div className="logo">CO<span>R</span>IDE</div>
+                <span className="organizer-label">Deltagare</span>
             </header>
+
+            <div className="page-title">
+                <h1>Mina event</h1>
+            </div>
 
             <main>
                 {data?.firstName && <h2>Hej {data.firstName}!</h2>}
@@ -151,7 +152,6 @@ export default function MyEventsPage({
                         <article key={event.id} className="event-card">
                             <div className="event-card-header">
                                 <h2>{event.name}</h2>
-
                                 <MatchPage
                                     token={token}
                                     eventId={event.id}

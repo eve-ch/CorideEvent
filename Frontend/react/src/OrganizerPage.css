@@ -25,9 +25,11 @@ header {
 }
 
 .organizer-label {
-  padding: 10px 16px;
-  border-radius: 30px;
-  background: #eaf6fd;
+  padding: 0;
+  background: none;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
   color: #198bc3;
   font-size: 14px;
   font-weight: 700;
