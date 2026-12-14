@@ -569,7 +569,7 @@ function OrganizerPage() {
               <EventForm
                   onSaved={() => {
                     setShowForm(false);
-                    setMessage('Eventet har sparats i databasen.');
+                    setMessage('Eventet har skapats.');
                     setReload(value => value + 1);
                   }}
                   onCancel={() => {
