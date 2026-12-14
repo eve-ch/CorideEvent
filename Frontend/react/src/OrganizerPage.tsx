@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import {useCallback, useEffect, useState,} from 'react';
 import './OrganizerPage.css';
 import EventForm from './EventForm';
+import ConfirmationDialog from './ConfirmationDialog';
 
 type EventData = {
   id: string;
@@ -12,11 +13,11 @@ type EventData = {
   matching_status: string;
   share_token: string;
   travel_options: {
-        id:string;
-        place_name: string;
-        departure_time: string;
-        direction: string;
-    }[];
+    id: string;
+    place_name: string;
+    departure_time: string;
+    direction: string;
+  }[];
 };
 
 function formatDate(value: string) {
@@ -25,7 +26,6 @@ function formatDate(value: string) {
     timeStyle: 'short',
   }).format(new Date(value));
 }
-
 
 type OrganizerParticipant = {
   first_name: string;
@@ -97,7 +97,8 @@ function OrganizerMatches({ eventId }: { eventId: string }) {
 
     loadMatches();
 
-    return () => controller.abort();
+    return () =>
+        controller.abort();
   }, [eventId]);
 
   if (loading) {
@@ -126,8 +127,10 @@ function OrganizerMatches({ eventId }: { eventId: string }) {
         <section className="organizer-match-section">
           <div className="organizer-match-heading">
             <h3>{title}</h3>
+
             <span className="organizer-match-count">
-                        {directionCarpools.length} matchningar
+                        {directionCarpools.length}{' '}
+              matchningar
                     </span>
           </div>
 
@@ -152,14 +155,22 @@ function OrganizerMatches({ eventId }: { eventId: string }) {
 
                       <div className="organizer-carpool-group">
                         <strong>Förare</strong>
+
                         <p>
-                          {driver.first_name} {driver.last_name}, {driver.email}
+                          {driver.first_name}{' '}
+                          {driver.last_name},{' '}
+                          {driver.email}
                         </p>
                       </div>
 
                       <div className="organizer-carpool-group">
                         <strong>
-                          Passagerare ({carpool.passengers.length})
+                          Passagerare (
+                          {
+                            carpool.passengers
+                                .length
+                          }
+                          )
                         </strong>
 
                         {carpool.passengers.length === 0 ? (
@@ -169,14 +180,28 @@ function OrganizerMatches({ eventId }: { eventId: string }) {
                               const participant =
                                   passenger.passenger_registration.participant;
 
-                              return (
-                                  <div key={participant.email}>
-                                    <p>
-                                      {participant.first_name} {participant.last_name}, {participant.email}
-                                    </p>
-                                  </div>
-                              );
-                            })
+                                  return (
+                                      <div
+                                          key={
+                                            participant.email
+                                          }
+                                      >
+                                        <p>
+                                          {
+                                            participant.first_name
+                                          }{' '}
+                                          {
+                                            participant.last_name
+                                          }
+                                          ,{' '}
+                                          {
+                                            participant.email
+                                          }
+                                        </p>
+                                      </div>
+                                  );
+                                }
+                            )
                         )}
                       </div>
 
@@ -185,6 +210,7 @@ function OrganizerMatches({ eventId }: { eventId: string }) {
                           <strong>Avreseplats:</strong>{" "}
                           {travel.place_name}
                         </p>
+
                         <p>
                           <strong>Avresetid:</strong>{" "}
                           {formatDate(travel.departure_time)}
@@ -212,7 +238,6 @@ function OrganizerMatches({ eventId }: { eventId: string }) {
   );
 }
 
-
 function OrganizerPage() {
   const [events, setEvents] = useState<EventData[]>([]);
   const [loading, setLoading] = useState(true);
@@ -226,21 +251,27 @@ function OrganizerPage() {
   const [now, setNow] = useState(() => Date.now());
   const [copyMessage, setCopyMessage] = useState('');
 
+  const closeConfirmation =
+      useCallback(() => {
+        setMessage('');
+      }, []);
+
   useEffect(() => {
     const timer = window.setInterval(() => {
       setNow(Date.now());
     }, 1000);
 
-    return () => window.clearInterval(timer);
+    return () =>
+        window.clearInterval(timer);
   }, []);
 
   useEffect(() => {
     const controller = new AbortController();
 
     async function loadEvents() {
-
       setLoading(true);
       setError('');
+
       try {
         const response = await fetch('/api/events', {
           signal: controller.signal,
@@ -268,14 +299,18 @@ function OrganizerPage() {
 
     loadEvents();
 
-    return () => controller.abort();
+    return () =>
+        controller.abort();
   }, [reload]);
 
   async function copyEventLink() {
-    if (!selectedEvent) return;
+    if (!selectedEvent) {
+      return;
+    }
 
     const link =
-        `${window.location.origin}/event/${selectedEvent.share_token}`;
+        `${window.location.origin}/event/` +
+        selectedEvent.share_token;
 
     setCopyMessage('');
 
@@ -299,7 +334,9 @@ function OrganizerPage() {
     if (!confirmed) {
       return;
     }
+
     setDeleteError('');
+
     try {
       const response = await fetch(`/api/events/${encodeURIComponent(selectedEvent.id)}`, {
         method: 'DELETE',
@@ -312,6 +349,8 @@ function OrganizerPage() {
       }
 
       setSelectedEvent(null);
+      setEditing(false);
+      setCopyMessage('');
       setMessage('Eventet har tagits bort.');
       setReload(value => value + 1);
     } catch {
@@ -335,15 +374,28 @@ function OrganizerPage() {
       setError('Kunde inte kontakta servern för att logga ut.');
     }
   }
-
+  const selectedEventDeadlinePassed = selectedEvent !== null &&
+      now >= Date.parse(
+          selectedEvent.application_deadline
+      );
   return (
       <div className="app">
         <header>
           <div className="logo">
             CO<span>R</span>IDE
           </div>
-          <span className="organizer-label">Arrangör</span>
-          <button type="button" className="secondary-button logout-button" onClick={handleLogout}>Logga ut</button>
+
+          <span className="organizer-label">
+                    Arrangör
+                </span>
+
+          <button
+              type="button"
+              className="secondary-button logout-button"
+              onClick={handleLogout}
+          >
+            Logga ut
+          </button>
         </header>
 
         <div className="page-title">
@@ -360,57 +412,86 @@ function OrganizerPage() {
           {selectedEvent ? (
               <>
                 <button
+                    type="button"
                     className="secondary-button"
                     onClick={() => {
                       setSelectedEvent(null);
                       setEditing(false);
                       setDeleteError('');
+                      setCopyMessage('');
                     }}
                 >
                   ← Mina event
                 </button>
 
-                {editing? (
+                {editing ? (
                     <article className="event-card detail-card">
-                      <h2>Redigera event</h2>
-                      <EventForm event = {selectedEvent}
-                                 onSaved={() => {
-                                     setEditing(false);
-                      setSelectedEvent(null);
-                      setMessage('Ändringar har sparats.');
-                      setReload(value => value + 1);
-                      }}
-                      onCancel={() =>{
-                      setEditing(false);
-                      }}
+                      <h2>
+                        Redigera event
+                      </h2>
+
+                      <EventForm
+                          event={selectedEvent}
+                          onSaved={() => {
+                            setEditing(false);
+                            setSelectedEvent(null);
+                            setMessage('Ändringarna har sparats.');
+
+                            setReload(
+                                value => value + 1
+                            );
+                          }}
+                          onCancel={() => {
+                            setEditing(false);
+                          }}
                       />
                     </article>
-                ): (
-                <article className="event-card detail-card">
-                  <h2>{selectedEvent.name}</h2>
+                ) : (
+                    <article className="event-card detail-card">
+                      <h2>
+                        {selectedEvent.name}
+                      </h2>
 
-                  <p className="event-description">
-                    {selectedEvent.description || 'Ingen beskrivning angiven.'}
-                  </p>
+                      <p className="event-description">
+                        {selectedEvent.description || 'Ingen beskrivning angiven.'}
+                      </p>
 
-                  <dl>
-                    <dt>Plats</dt>
-                    <dd>{selectedEvent.event_location}</dd>
+                      <dl>
+                        <dt>Plats</dt>
+                        <dd>
+                          {
+                            selectedEvent.event_location
+                          }
+                        </dd>
 
-                    <dt>Start</dt>
-                    <dd>{formatDate(selectedEvent.starts_at)}</dd>
+                        <dt>Start</dt>
+                        <dd>
+                          {formatDate(
+                              selectedEvent.starts_at
+                          )}
+                        </dd>
 
-                    <dt>Sista anmälan</dt>
-                    <dd>{formatDate(selectedEvent.application_deadline)}</dd>
+                        <dt>
+                          Sista anmälan
+                        </dt>
+                        <dd>
+                          {formatDate(
+                              selectedEvent.application_deadline
+                          )}
+                        </dd>
 
-                    <dt>Matchning</dt>
-                    <dd>
-                      {selectedEvent.matching_status === 'NOT_STARTED'
-                          ? 'Inte påbörjad'
-                          : selectedEvent.matching_status === 'COMPLETED'
-                              ? 'Genomförd'
-                              : selectedEvent.matching_status}
-                    </dd>
+                        <dt>
+                          Matchning
+                        </dt>
+                        <dd>
+                          {selectedEvent.matching_status ===
+                          'NOT_STARTED'
+                              ? 'Inte påbörjad'
+                              : selectedEvent.matching_status ===
+                              'COMPLETED'
+                                  ? 'Genomförd'
+                                  : selectedEvent.matching_status}
+                        </dd>
 
                     <dt>Länk till eventet</dt>
                     <dd className="event-share">
@@ -421,51 +502,84 @@ function OrganizerPage() {
                           onFocus={e => e.currentTarget.select()}
                       />
 
-                      <button type="button" className="secondary-button" onClick={copyEventLink}>Kopiera</button>
-                      {copyMessage && <p role="status">{copyMessage}</p>}
-                    </dd>
-                  </dl>
-                  {deleteError && (
-                      <p className="error" role="alert">
-                        {deleteError}
-                      </p>
-                  )}
-                  <div className="event-actions">
-                    <button type="button" className="secondary-button" onClick={() => {
-                    setDeleteError('');
-                    setEditing(true);
-                    }}
-                    >
-                        Redigera
-                      </button>
-                    <button type="button" className="secondary-button" onClick={deleteEvent}>
-                      Ta bort
-                    </button>
-                  </div>
-                </article>
+                          <button
+                              type="button"
+                              className="secondary-button"
+                              onClick={copyEventLink}
+                          >
+                            Kopiera
+                          </button>
+
+                          {copyMessage && (
+                              <p role="status">
+                                {copyMessage}
+                              </p>
+                          )}
+                        </dd>
+                      </dl>
+
+                      {deleteError && (
+                          <p
+                              className="error"
+                              role="alert"
+                          >
+                            {deleteError}
+                          </p>
+                      )}
+
+                      {selectedEventDeadlinePassed && (
+                          <p className="notice">
+                            Sista anmälningsdagen har passerat.
+                            Eventet kan inte längre redigeras.
+                          </p>
+                      )}
+
+                      <div className="event-actions">
+                        {!selectedEventDeadlinePassed && (
+                            <button
+                                type="button"
+                                className="secondary-button"
+                                onClick={() => {
+                                  setDeleteError('');
+                                  setEditing(true);
+                                }}
+                            >
+                              Redigera
+                            </button>
+                        )}
+
+                        <button
+                            type="button"
+                            className="secondary-button"
+                            onClick={deleteEvent}
+                        >
+                          Ta bort
+                        </button>
+                      </div>
+                    </article>
                 )}
 
-                {/* EGET KORT FÖR MATCHNINGSSTATUS */}
                 <section className="event-card match-status-card">
-                  <OrganizerMatches eventId={selectedEvent.id} />
+                  <OrganizerMatches
+                      eventId={selectedEvent.id}
+                  />
                 </section>
-
               </>
           ) : showForm ? (
               <EventForm
                   onSaved={() => {
                     setShowForm(false);
-                    setMessage('Eventet har sparats i databasen.');
+                    setMessage('Eventet har skapats.');
                     setReload(value => value + 1);
                   }}
                   onCancel={() => {
                     setShowForm(false);
-                    setReload(value => value + 1);
                   }}
               />
           ) : (
               <>
                 <button
+                    type="button"
                     className="primary-button"
                     onClick={() => {
                       setMessage('');
@@ -475,16 +589,27 @@ function OrganizerPage() {
                   + Skapa nytt event
                 </button>
 
-                {message && <p role="status">{message}</p>}
+                <h2 className="section-label">
+                  SKAPADE EVENT
+                </h2>
 
-                <h2 className="section-label">SKAPADE EVENT</h2>
-
-                {loading && <p role="status">Hämtar event...</p>}
+                {loading && (
+                    <p role="status">
+                      Hämtar event...
+                    </p>
+                )}
 
                 {error && (
                     <div>
-                      <p className="error" role="alert">{error}</p>
+                      <p
+                          className="error"
+                          role="alert"
+                      >
+                        {error}
+                      </p>
+
                       <button
+                          type="button"
                           className="secondary-button"
                           onClick={() => setReload(value => value + 1)}
                       >
@@ -521,24 +646,29 @@ function OrganizerPage() {
                         {formatDate(event.application_deadline)}
                       </p>
 
-                      <button
-                          className="secondary-button"
-                          onClick={() => {
-                            setMessage('');
-                            setCopyMessage('');
-                            setSelectedEvent(event);
-                          }}
-                      >
-                        Visa event →
-                      </button>
-                    </article>
-                ))}
+                          <button
+                              type="button"
+                              className="secondary-button"
+                              onClick={() => {
+                                setMessage('');
+                                setCopyMessage('');
+                                setSelectedEvent(event);
+                              }}
+                          >
+                            Visa event →
+                          </button>
+                        </article>
+                    ))}
               </>
           )}
         </main>
+
+        <ConfirmationDialog
+            message={message}
+            onClose={closeConfirmation}
+        />
       </div>
   );
 }
 
 export default OrganizerPage;
-
