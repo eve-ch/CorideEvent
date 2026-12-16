@@ -1,14 +1,41 @@
 import 'dotenv/config';
-import bcrypt from 'bcryptjs';
 import { randomBytes } from 'node:crypto';
+import type { Participant } from '@prisma/client';
 import { prisma } from '../src/prisma';
 import { hashToken } from '../src/validation-and-services/tokenValidation';
-import {
-    encryptToken,
-    decryptToken,
-} from '../src/tokenEncryption';
+import {encryptToken, decryptToken} from '../src/tokenEncryption';
+import {upsertTestOrganizer, TEST_EMAIL, TEST_PASSWORD,} from './testOrganizer';
 
-const DAY = 24 * 60 * 60 * 1000;
+const MINUTE = 60 * 1000;
+const HOUR = 60 * MINUTE;
+const DAY = 24 * HOUR;
+
+type DemoParticipant = Participant & {
+    token: string;
+    revoked: boolean;
+};
+
+function createTravelOptions(startsAt: Date) {
+    const locations = [
+        { placeName: 'Lund C', travelMinutes: 60 },
+        { placeName: 'Malmö C', travelMinutes: 90 },
+    ];
+
+    const startTime = startsAt.getTime();
+
+    return locations.flatMap(({ placeName, travelMinutes }) => [
+        {
+            place_name: placeName,
+            departure_time: new Date(startTime - travelMinutes * MINUTE),
+            direction: 'TO_EVENT',
+        },
+        {
+            place_name: placeName,
+            departure_time: new Date(startTime + 4 * HOUR),
+            direction: 'FROM_EVENT',
+        },
+    ]);
+}
 
 async function main() {
     if (process.env.NODE_ENV === 'production') {
@@ -35,19 +62,9 @@ async function main() {
         };
     });
 
-    const passwordHash = await bcrypt.hash('CorideTest2026!', 12);
+    const organizer = await upsertTestOrganizer('keep');
 
-    const organizer = await prisma.organizer.upsert({
-        where: { email: 'test@example.com' },
-        update: {},
-        create: {
-            name: 'Testarrangör',
-            email: 'test@example.com',
-            password_hash: passwordHash,
-        },
-    });
-
-    const participants: { token: string; revoked: boolean; id: string; email: string; first_name: string; last_name: string; }[] = [];
+    const participants: DemoParticipant[] = [];
 
     for (const person of demoPeople) {
         const participant = await prisma.participant.upsert({
@@ -89,7 +106,7 @@ async function main() {
             id: 'coride-demo-closed-v1',
             name: 'Demo – matchning efter deadline',
             startsAt: new Date(now.getTime() + 7 * DAY),
-            deadline: new Date(now.getTime() - 60 * 60 * 1000),
+            deadline: new Date(now.getTime() - HOUR),
             closed: true,
         },
     ];
@@ -120,44 +137,15 @@ async function main() {
                     share_token: randomBytes(16).toString('hex'),
                     matching_status: 'NOT_STARTED',
                     travel_options: {
-                        create: [
-                            {
-                                place_name: 'Lund C',
-                                departure_time: new Date(
-                                    scenario.startsAt.getTime() -
-                                    60 * 60 * 1000
-                                ),
-                                direction: 'TO_EVENT',
-                            },
-                            {
-                                place_name: 'Lund C',
-                                departure_time: new Date(
-                                    scenario.startsAt.getTime() +
-                                    4 * 60 * 60 * 1000
-                                ),
-                                direction: 'FROM_EVENT',
-                            },
-                            {
-                                place_name: 'Malmö C',
-                                departure_time: new Date(
-                                    scenario.startsAt.getTime() -
-                                    90 * 60 * 1000
-                                ),
-                                direction: 'TO_EVENT',
-                            },
-                            {
-                                place_name: 'Malmö C',
-                                departure_time: new Date(
-                                    scenario.startsAt.getTime() +
-                                    4 * 60 * 60 * 1000
-                                ),
-                                direction: 'FROM_EVENT',
-                            },
-                        ],
+                        create: createTravelOptions(scenario.startsAt),
                     },
                 },
                 include: { travel_options: true },
             });
+
+            const options = created.travel_options.filter(
+                option => option.place_name === 'Lund C'
+            );
 
             for (const [index, participant] of participants.entries()) {
                 await transaction.participantEvent.create({
@@ -167,15 +155,9 @@ async function main() {
                     },
                 });
 
-                // I det öppna eventet har bara föraren en anmälan.
-                // Övriga deltagare kan anmäla sig under demonstrationen.
                 if (!scenario.closed && index !== 0) {
                     continue;
                 }
-
-                const options = created.travel_options.filter(
-                    option => option.place_name === 'Lund C'
-                );
 
                 for (const option of options) {
                     await transaction.rideRegistration.create({
@@ -211,11 +193,11 @@ async function main() {
         }
     }
 
+    console.log('\nArrangörsinloggning:');
+    console.log(`${origin}/` + '\n');
     console.log('\nDemodata är klar.');
-    console.log('Arrangör: test@example.com');
-    console.log(
-        'För ett nyskapat testkonto är lösenordet CorideTest2026!.'
-    );
+    console.log(`Arrangör: ${TEST_EMAIL}`);
+    console.log(`För ett nyskapat testkonto är lösenordet ${TEST_PASSWORD}`);
     console.log('Ett befintligt kontos lösenord har inte ändrats.');
 }
 
@@ -227,8 +209,3 @@ main()
     .finally(async () => {
         await prisma.$disconnect();
     });
-
-//Kör från projektrot med servern stoppad:
-//npx tsx Backend/scripts/createDemoData.ts
-//npm run build
-//npm start

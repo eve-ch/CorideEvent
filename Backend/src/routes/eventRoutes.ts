@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { prisma } from '../prisma';
 import { randomUUID } from 'node:crypto';
 import { validateEvent } from '../validation-and-services/eventValidation';
+import { deleteEventRelations } from '../validation-and-services/eventDeletion';
 
 export const eventRoutes = Router();
 
@@ -143,7 +144,7 @@ eventRoutes.put('/:id', async(req, res) => {
                 organizer_id: organizerId,
             },
             select:{
-                id:true,
+                id: true,
                 matching_status: true,
                 travel_options: {
                     where: {
@@ -159,7 +160,8 @@ eventRoutes.put('/:id', async(req, res) => {
 
         if (!event) {
             res.status(404).json({
-                message: 'Eventet hittades inte.',});
+                message: 'Eventet hittades inte.',
+            });
             return;
         }
 
@@ -294,76 +296,9 @@ eventRoutes.delete('/:id', async(req, res) => {
                 message: 'Eventet hittades inte.',})
             return;
         }
+
         await prisma.$transaction(async transaction => {
-            const registrations =
-                await transaction.rideRegistration.findMany({
-                    where: {
-                        event_id: event.id,
-                    },
-                    select: {
-                        id: true,
-                    },
-                });
-
-            const registrationIds = registrations.map(
-                registration => registration.id
-            );
-
-            const carpools = await transaction.carpool.findMany({
-                where: {
-                    driver_registration_id: {
-                        in: registrationIds,
-                    },
-                },
-                select: {
-                    id: true,
-                },
-            });
-
-            const carpoolIds = carpools.map(carpool => carpool.id);
-
-            await transaction.carpoolPassenger.deleteMany({
-                where: {
-                    OR: [
-                        {
-                            carpool_id: {
-                                in: carpoolIds,
-                            },
-                        },
-                        {
-                            passenger_registration_id: {
-                                in: registrationIds,
-                            },
-                        },
-                    ],
-                },
-            });
-
-            await transaction.carpool.deleteMany({
-                where: {
-                    id: {
-                        in: carpoolIds,
-                    },
-                },
-            });
-
-            await transaction.rideRegistration.deleteMany({
-                where: {
-                    event_id: event.id,
-                },
-            });
-
-            await transaction.participantEvent.deleteMany({
-                where: {
-                    event_id: event.id,
-                },
-            });
-
-            await transaction.travelOption.deleteMany({
-                where: {
-                    event_id: event.id,
-                },
-            });
+            await deleteEventRelations(transaction, [event.id]);
 
             await transaction.event.delete({
                 where: {

@@ -1,9 +1,10 @@
 import 'dotenv/config';
 import { prisma } from '../src/prisma';
+import { deleteEventRelations } from '../src/validation-and-services/eventDeletion';
 
 async function main() {
     if (process.env.NODE_ENV === 'production') {
-        throw new Error('Demoscriptet får inte köras i produktion.');
+        throw new Error('Demoskriptet får inte köras i produktion.');
     }
 
     const eventIds = [
@@ -11,39 +12,13 @@ async function main() {
         'coride-demo-closed-v1',
     ];
 
-    await prisma.$transaction(async tx => {
-        await tx.carpoolPassenger.deleteMany({
+    await prisma.$transaction(async transaction => {
+        await deleteEventRelations(transaction, eventIds);
+
+        await transaction.event.deleteMany({
             where: {
-                carpool: {
-                    driver_registration: {
-                        event_id: { in: eventIds },
-                    },
-                },
+                id: { in: eventIds },
             },
-        });
-
-        await tx.carpool.deleteMany({
-            where: {
-                driver_registration: {
-                    event_id: { in: eventIds },
-                },
-            },
-        });
-
-        await tx.rideRegistration.deleteMany({
-            where: { event_id: { in: eventIds } },
-        });
-
-        await tx.participantEvent.deleteMany({
-            where: { event_id: { in: eventIds } },
-        });
-
-        await tx.travelOption.deleteMany({
-            where: { event_id: { in: eventIds } },
-        });
-
-        await tx.event.deleteMany({
-            where: { id: { in: eventIds } },
         });
     });
 
@@ -58,6 +33,3 @@ main()
     .finally(async () => {
         await prisma.$disconnect();
     });
-
-// Efter att du stoppar serverna med ctrl+C kör:
-//npx tsx Backend/scripts/removeDemoData.ts
