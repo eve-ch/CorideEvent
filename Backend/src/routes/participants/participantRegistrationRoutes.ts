@@ -6,6 +6,15 @@ import { isEventDayPassed } from '../../dateCheck';
 
 const router = Router();
 
+// Starta en anmälningstransaktion i taget mot SQLite.
+let registrationQueue = Promise.resolve();
+
+function enqueueRegistration<T>(save: () => Promise<T>): Promise<T> {
+    const result = registrationQueue.then(save);
+    registrationQueue = result.then(() => undefined, () => undefined);
+    return result;
+}
+
 // POST-, DELETE- och PUT-routes
 
 router.post('/access/:token/registrations', async (req, res) => {
@@ -95,7 +104,7 @@ router.post('/access/:token/registrations', async (req, res) => {
     try {
         const tokenHash = hashToken(token);
 
-        const result = await prisma.$transaction(async transaction => {
+        const saveRegistration  = () => prisma.$transaction(async transaction => {
             const link = await transaction.personalAccessLink.findUnique({
                 where: {
                     token_hash: tokenHash,
@@ -278,6 +287,7 @@ router.post('/access/:token/registrations', async (req, res) => {
             };
         });
 
+        const result = await enqueueRegistration(saveRegistration);
         res.status(result.status).json(result.body);
     } catch (error) {
         console.error('Kunde inte spara reseanmälan:', error);
