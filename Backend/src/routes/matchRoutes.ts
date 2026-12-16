@@ -5,21 +5,14 @@ import { isValidAccessToken } from '../validation-and-services/tokenValidation';
 import { createHash } from 'node:crypto';
 import { isEventDayPassed } from '../dateCheck';
 import {matchMaking, type MatchedCarpool} from '../validation-and-services/matchingAlgorithm';
-
+import { requireOrganizer } from '../middleware/requireOrganizer';
 
 
 //ROUTES
 
 //Hämta matchning för ett specifikt event som kan användas av arrangörer för att visa matchningsresultat på deras sida
-matchRoutes.get('/:eventId/matches', async (req, res) => {
-    res.setHeader('Cache-Control', 'no-store');
-
-    //Kontrollera att arrangör är inloggad
-    const organizerId = req.session.organizerId;
-    if (!organizerId) {
-        res.status(401).json({message: 'Du måste vara inloggad.',});
-        return;
-    }
+matchRoutes.get('/:eventId/matches', requireOrganizer, async (req, res) => {
+    const organizerId: string = res.locals.organizerId;
 
     try {
         //Hitta eventet om de är ägare

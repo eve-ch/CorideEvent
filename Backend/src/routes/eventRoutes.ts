@@ -3,6 +3,7 @@ import { prisma } from '../prisma';
 import { randomUUID } from 'node:crypto';
 import { validateEvent } from '../validation-and-services/eventValidation';
 import { deleteEventRelations } from '../validation-and-services/eventDeletion';
+import { requireOrganizer } from '../middleware/requireOrganizer';
 
 export const eventRoutes = Router();
 
@@ -12,17 +13,8 @@ function getReturnDepartureTime(startsAt: Date): Date {
     return new Date(startsAt.getTime() + 4 * HOUR);
 }
 
-eventRoutes.get('/', async (req, res) => {
-    res.setHeader('Cache-Control', 'no-store');
-
-    const organizerId = req.session.organizerId;
-
-    if (!organizerId) {
-        res.status(401).json({
-            message: 'Du måste vara inloggad.',
-        });
-        return;
-    }
+eventRoutes.get('/', requireOrganizer, async (req, res) => {
+    const organizerId: string = res.locals.organizerId;
 
     try {
         const events = await prisma.event.findMany({
@@ -46,17 +38,8 @@ eventRoutes.get('/', async (req, res) => {
     }
 });
 
-eventRoutes.post('/', async (req, res) => {
-    res.setHeader('Cache-Control', 'no-store');
-
-    const organizerId = req.session.organizerId;
-
-    if (!organizerId) {
-        res.status(401).json({
-            message: 'Du måste vara inloggad.',
-        });
-        return;
-    }
+eventRoutes.post('/', requireOrganizer, async (req, res) => {
+    const organizerId: string = res.locals.organizerId;
 
     const result = validateEvent(req.body, new Date());
 
@@ -113,17 +96,9 @@ eventRoutes.post('/', async (req, res) => {
         });
     }
 });
-eventRoutes.put('/:id', async(req, res) => {
-    res.setHeader('Cache-Control', 'no-store');
 
-    const organizerId = req.session.organizerId;
-
-    if (!organizerId) {
-        res.status(401).json({
-            message: 'Du måste vara inloggad.',
-        });
-        return;
-    }
+eventRoutes.put('/:id', requireOrganizer, async(req, res) => {
+    const organizerId: string = res.locals.organizerId;
 
     const result = validateEvent(req.body, new Date());
 
@@ -282,18 +257,9 @@ eventRoutes.put('/:id', async(req, res) => {
     }
 });
 
+eventRoutes.delete('/:id', requireOrganizer, async(req, res) => {
+    const organizerId: string = res.locals.organizerId;
 
-eventRoutes.delete('/:id', async(req, res) => {
-    res.setHeader('Cache-Control', 'no-store');
-
-    const organizerId = req.session.organizerId;
-
-    if (!organizerId) {
-        res.status(401).json({
-            message: 'Du måste vara inloggad.',
-        });
-        return;
-    }
     try{
         const event = await prisma.event.findFirst({
             where: {
@@ -329,6 +295,7 @@ eventRoutes.delete('/:id', async(req, res) => {
         });
     }
 });
+
 eventRoutes.get('/public/:shareToken', async (req, res) => {
     try {
         const event = await prisma.event.findUnique({
