@@ -6,6 +6,12 @@ import { deleteEventRelations } from '../validation-and-services/eventDeletion';
 
 export const eventRoutes = Router();
 
+function getReturnDepartureTime(startsAt: Date): Date {
+    const HOUR = 60 * 60 * 1000;
+
+    return new Date(startsAt.getTime() + 4 * HOUR);
+}
+
 eventRoutes.get('/', async (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
 
@@ -91,9 +97,7 @@ eventRoutes.post('/', async (req, res) => {
                         })),
                         {
                             place_name: location,
-                            departure_time: new Date(
-                                startsAt.getTime() + 4 * 60 * 60 * 1000
-                            ),
+                            departure_time: getReturnDepartureTime(startsAt),
                             direction: 'FROM_EVENT',
                         },
                     ],
@@ -213,7 +217,16 @@ eventRoutes.put('/:id', async(req, res) => {
                     event_location: location,
                     starts_at: startsAt,
                     application_deadline: deadline,
-
+                    travel_options: {
+                        updateMany: {
+                            where: {
+                                direction: 'FROM_EVENT',
+                            },
+                            data: {
+                                departure_time: getReturnDepartureTime(startsAt),
+                            },
+                        },
+                    },
                 },
             });
 

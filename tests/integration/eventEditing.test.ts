@@ -9,6 +9,9 @@ test('[ID: API-T19, Extra funktionalitet] edits an event preserves existing trav
     const cookie = await login();
     const body = validEventBody();
     const created = await createEvent(cookie, body);
+    const updatedStart = new Date(
+        new Date(body.startsAt).getTime() + 2 * 60 * 60 * 1000
+    );
 
     const optionsBefore = await database.travelOption.findMany({
         where: {
@@ -32,6 +35,7 @@ test('[ID: API-T19, Extra funktionalitet] edits an event preserves existing trav
             body: JSON.stringify({
                 ...body,
                 name: 'Redigerat eventnamn',
+                startsAt: updatedStart.toISOString(),
                 travelOptions: optionsBefore.map(option => ({
                     id: option.id,
                     placeName: option.place_name,
@@ -63,6 +67,24 @@ test('[ID: API-T19, Extra funktionalitet] edits an event preserves existing trav
         optionsAfter.map(option => option.id).sort(),
         optionsBefore.map(option => option.id).sort(),
         'Befintliga resealternativ ska behålla sina ID:n.'
+    );
+
+    const returnTrip = await database.travelOption.findFirst({
+        where: {
+            event_id: created.id,
+            direction: 'FROM_EVENT',
+        },
+    });
+
+    assert.ok(returnTrip, 'Eventet ska ha en hemresa.');
+
+    const expectedReturnTime =
+        updatedStart.getTime() + 4 * 60 * 60 * 1000;
+
+    assert.equal(
+        returnTrip.departure_time.getTime(),
+        expectedReturnTime,
+        'Hemresan ska uppdateras till fyra timmar efter eventets nya starttid.'
     );
 });
 
