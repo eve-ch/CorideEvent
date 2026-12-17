@@ -1,11 +1,47 @@
 import {Router} from 'express';
-export const matchRoutes = Router();
 import { prisma } from '../prisma';
 import { isValidAccessToken, hashToken } from '../validation-and-services/tokenValidation';
 import { isEventDayPassed } from '../dateCheck';
 import {matchMaking, type MatchedCarpool} from '../validation-and-services/matchingAlgorithm';
 import { requireOrganizer } from '../middleware/requireOrganizer';
+export const matchRoutes = Router();
 
+const carpoolSelect = {
+    id: true,
+    driver_registration: {
+        select: {
+            participant: {
+                select: {
+                    first_name: true,
+                    last_name: true,
+                    email: true,
+                },
+            },
+            travel_option: {
+                select: {
+                    place_name: true,
+                    departure_time: true,
+                    direction: true,
+                },
+            },
+        },
+    },
+    passengers: {
+        select: {
+            passenger_registration: {
+                select: {
+                    participant: {
+                        select: {
+                            first_name: true,
+                            last_name: true,
+                            email: true,
+                        },
+                    },
+                },
+            },
+        },
+    },
+} as const;
 
 //ROUTES
 
@@ -28,44 +64,9 @@ matchRoutes.get('/:eventId/matches', requireOrganizer, async (req, res) => {
         // Hämta carpools och den info vi vill visa
         const carpools = await prisma.carpool.findMany({
             where: {
-                driver_registration: {event_id: event.id,},
+                driver_registration: { event_id: event.id },
             },
-            select: {
-                id: true,
-                driver_registration: {
-                    select: {
-                        participant: {
-                            select: {
-                                first_name: true,
-                                last_name: true,
-                                email: true,
-                            },
-                        },
-                        travel_option: {
-                            select: {
-                                place_name: true,
-                                departure_time: true,
-                                direction: true,
-                            },
-                        },
-                    },
-                },
-                passengers: {
-                    select: {
-                        passenger_registration: {
-                            select: {
-                                participant: {
-                                    select: {
-                                        first_name: true,
-                                        last_name: true,
-                                        email: true,
-                                    },
-                                },
-                            },
-                        },
-                    },
-                },
-            },
+            select: carpoolSelect,
         });
 
         res.json({matching_status: event.matching_status, carpools,});
@@ -90,7 +91,9 @@ matchRoutes.get(
         }
 
         try {
-            const tokenHash = hashToken(token);            const link = await prisma.personalAccessLink.findUnique({
+            const tokenHash = hashToken(token);
+
+            const link = await prisma.personalAccessLink.findUnique({
                 where: {token_hash: tokenHash,},
             });
 
@@ -146,42 +149,7 @@ matchRoutes.get(
                         },
                     ],
                 },
-                select: {
-                    id: true,
-                    driver_registration: {
-                        select: {
-                            participant: {
-                                select: {
-                                    first_name: true,
-                                    last_name: true,
-                                    email: true,
-                                },
-                            },
-                            travel_option: {
-                                select: {
-                                    place_name: true,
-                                    departure_time: true,
-                                    direction: true,
-                                },
-                            },
-                        },
-                    },
-                    passengers: {
-                        select: {
-                            passenger_registration: {
-                                select: {
-                                    participant: {
-                                        select: {
-                                            first_name: true,
-                                            last_name: true,
-                                            email: true,
-                                        },
-                                    },
-                                },
-                            },
-                        },
-                    },
-                },
+                select: carpoolSelect,
             });
 
             res.json({matching_status: event.matching_status, carpools,});

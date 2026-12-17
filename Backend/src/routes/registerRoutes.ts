@@ -92,12 +92,15 @@ registerRoutes.post(
                     },
                 });
 
-                // Kontrollera om deltagaren redan har en personlig länk
-                let personalLink = await transaction.personalAccessLink.findUnique({
+                const personalLink = await transaction.personalAccessLink.findUnique({
                     where: {
                         participant_id: participant.id,
                     },
                 });
+
+                if (personalLink && personalLink.revoked_at !== null) {
+                    return null;
+                }
 
                 // Koppla deltagaren till eventet
                 await transaction.participantEvent.upsert({
