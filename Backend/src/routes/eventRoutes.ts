@@ -125,6 +125,7 @@ eventRoutes.put('/:id', requireOrganizer, async(req, res) => {
             select:{
                 id: true,
                 matching_status: true,
+                application_deadline: true,
                 travel_options: {
                     where: {
                         direction: 'TO_EVENT',
@@ -150,18 +151,38 @@ eventRoutes.put('/:id', requireOrganizer, async(req, res) => {
             });
             return;
         }
-        const submittedIds = travelOptions.map(option => option.id)
-            .filter((id): id is string => id !== undefined);
-        const existingIds = new Set(event.travel_options.map(option => option.id));
-        const idsToDelete = event.travel_options.map(option => option.id)
-            .filter(id => !submittedIds.includes(id));
-
-        if(submittedIds.some(id => !existingIds.has(id))){
-            res.status(400).json({
-                message: 'Ett resealternativ tillhör inte eventet.',
+        if (new Date() >= event.application_deadline) {
+            res.status(409).json({
+                message: 'Eventet kan inte redigeras eftersom anmälningstiden har gått ut.',
             });
             return;
         }
+
+        const existingIds = new Set(
+            event.travel_options.map(option => option.id)
+        );
+
+        const submittedIds = new Set<string>();
+
+        for (const option of travelOptions) {
+            if (option.id === undefined) {
+                continue;
+            }
+
+            if (!existingIds.has(option.id)) {
+                res.status(400).json({
+                    message: 'Ett resealternativ tillhör inte eventet.',
+                });
+                return;
+            }
+
+            submittedIds.add(option.id);
+        }
+
+        const idsToDelete = [...existingIds].filter(
+            id => !submittedIds.has(id)
+        );
+
         if(idsToDelete.length > 0) {
             const usedOption= await prisma.rideRegistration.findFirst({
                 where: {

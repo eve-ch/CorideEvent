@@ -207,8 +207,9 @@ function OrganizerMatches({ eventId }: { eventId: string }) {
 
                       <div className="organizer-carpool-travel">
                         <p>
-                          <strong>Avreseplats:</strong>{" "}
-                          {travel.place_name}
+                          <strong>
+                            {travel.direction === 'FROM_EVENT' ? 'Destination:' : 'Avreseplats:'}
+                          </strong>{" "}                          {travel.place_name}
                         </p>
 
                         <p>
@@ -631,12 +632,12 @@ function OrganizerPage() {
 
                         <span
                             className={
-                                now <= Date.parse(event.application_deadline)
+                                now < Date.parse(event.application_deadline)
                                     ? 'badge badge-open'
                                     : 'badge badge-closed'
                             }
                         >
-                         {now <= Date.parse(event.application_deadline)
+                         {now < Date.parse(event.application_deadline)
                           ? 'Anmälan öppen'
                           : 'Anmälan stängd'}
                         </span>

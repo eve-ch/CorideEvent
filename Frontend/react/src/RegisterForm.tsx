@@ -114,7 +114,7 @@ function ParticipantStartForm({shareToken, onCreated,}: ParticipantStartFormProp
                     id="firstName"
                     name="firstName"
                     required
-                    maxLength={254}
+                    maxLength={100}
                     placeholder="Fyll i förnamn"
                 />
             </div>
@@ -143,7 +143,7 @@ function ParticipantStartForm({shareToken, onCreated,}: ParticipantStartFormProp
                     name="email"
                     type="email"
                     required
-                    maxLength={255}
+                    maxLength={254}
                     placeholder="namn@exempel.com"
                 />
             </div>
