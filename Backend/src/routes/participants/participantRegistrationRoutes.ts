@@ -3,8 +3,40 @@ import { Router } from 'express';
 import { prisma } from '../../prisma';
 import { isValidAccessToken, hashToken } from '../../validation-and-services/tokenValidation';
 import { isEventDayPassed } from '../../dateCheck';
+import { validateRegistration } from '../../validation-and-services/registrationValidation';
+import type { Prisma } from '@prisma/client';
 
 const router = Router();
+
+async function getOrCreateReturnOption(
+    transaction: Prisma.TransactionClient,
+    eventId: string,
+    placeName: string,
+    startsAt: Date
+) {
+    const where = {
+        event_id: eventId,
+        direction: 'FROM_EVENT',
+        place_name: placeName,
+    };
+
+    const existing = await transaction.travelOption.findFirst({
+        where,
+    });
+
+    if (existing) {
+        return existing;
+    }
+
+    return transaction.travelOption.create({
+        data: {
+            ...where,
+            departure_time: new Date(
+                startsAt.getTime() + 4 * 60 * 60 * 1000
+            ),
+        },
+    });
+}
 
 // Starta en anmälningstransaktion i taget mot SQLite.
 let registrationQueue = Promise.resolve();
@@ -29,77 +61,23 @@ router.post('/access/:token/registrations', async (req, res) => {
         });
         return;
     }
+    const validation = validateRegistration(body);
 
-    if (
-        !body ||
-        typeof body.travelOptionId !== 'string' ||
-        typeof body.role !== 'string'
-    ) {
+    if (!validation.valid) {
         res.status(400).json({
-            message: 'Anmälans uppgifter är ogiltiga.',
+            message: validation.message,
         });
         return;
     }
 
-    const travelOptionId = body.travelOptionId.trim();
-    const role = body.role;
-    const wantsReturnTrip =
-        body.wantsReturnTrip === true;
+    const { travelOptionId, role, offeredSeats } = validation.data;
 
-    if (!travelOptionId) {
-        res.status(400).json({
-            message: 'Välj ett resealternativ.',
-        });
-        return;
-    }
-
-    if (
-        role !== 'DRIVER' &&
-        role !== 'PASSENGER'
-    ) {
-        res.status(400).json({
-            message: 'Ogiltig roll.',
-        });
-
-        return;
-    }
-
-    if (
-        role === 'DRIVER' &&
-        (
-            typeof body.offeredSeats !== 'number' ||
-            !Number.isInteger(body.offeredSeats) ||
-            body.offeredSeats < 1 ||
-            body.offeredSeats > 15
-        )
-    ) {
-        res.status(400).json({
-            message: 'Antal platser måste vara ett heltal mellan 1 och 15.',
-        });
-        return;
-    }
-
-    const offeredSeats = role === 'DRIVER' ? body.offeredSeats : null;
+    const wantsReturnTrip = body.wantsReturnTrip === true;
 
     const returnOfferedSeats =
-        typeof body.returnOfferedSeats === 'number'
+        role === 'DRIVER' && wantsReturnTrip
             ? body.returnOfferedSeats
             : null;
-
-    if (
-        wantsReturnTrip &&
-        role === 'DRIVER' &&
-        (
-            !Number.isInteger(returnOfferedSeats) ||
-            returnOfferedSeats! < 1 ||
-            returnOfferedSeats! > 15
-        )
-    ) {
-        res.status(400).json({
-            message: 'Antal platser på hemresan måste vara mellan 1 och 15.',
-        });
-        return;
-    }
 
     try {
         const tokenHash = hashToken(token);
@@ -242,29 +220,12 @@ router.post('/access/:token/registrations', async (req, res) => {
             });
 
             if (wantsReturnTrip) {
-                let returnTravelOption =
-                    await transaction.travelOption.findFirst({
-                        where: {
-                            event_id: eventId,
-                            direction: 'FROM_EVENT',
-                            place_name: travelOption.place_name,
-                        },
-                    });
-
-                if (!returnTravelOption) {
-                    returnTravelOption =
-                        await transaction.travelOption.create({
-                            data: {
-                                event_id: eventId,
-                                place_name: travelOption.place_name,
-                                departure_time: new Date(
-                                    event.starts_at.getTime() + 4 * 60 * 60 * 1000
-                                ),
-                                direction: 'FROM_EVENT',
-                            },
-                        });
-                }
-
+                const returnTravelOption = await getOrCreateReturnOption(
+                    transaction,
+                    eventId,
+                    travelOption.place_name,
+                    event.starts_at
+                );
                 await transaction.rideRegistration.create({
                     data: {
                         event_id: eventId,
@@ -415,85 +376,32 @@ router.put('/access/:token/registrations/:registrationId', async (req, res) => {
             });
             return;
         }
+    const validation = validateRegistration(body);
 
-        if (
-            !body ||
-            typeof body.travelOptionId !== 'string' ||
-            typeof body.role !== 'string' ||
-            typeof body.eventId !== 'string' ||
-            !body.eventId.trim()
-        ) {
-            res.status(400).json({
-                message: 'Anmälans uppgifter är ogiltiga.',
-            });
-            return;
-        }
+    if (!validation.valid) {
+        res.status(400).json({
+            message: validation.message,
+        });
+        return;
+    }
 
-        const travelOptionId = body.travelOptionId.trim();
-        const role = body.role;
-        const eventId = body.eventId.trim();
+    if (typeof body.eventId !== 'string' || !body.eventId.trim()) {
+        res.status(400).json({
+            message: 'Eventets ID saknas.',
+        });
+        return;
+    }
 
-        const wantsReturnTrip =
-            body.wantsReturnTrip === true;
+    const eventId = body.eventId.trim();
+    const { travelOptionId, role, offeredSeats } = validation.data;
 
-        const returnOfferedSeats =
-            typeof body.returnOfferedSeats === 'number'
-                ? body.returnOfferedSeats
-                : null;
+    const wantsReturnTrip = body.wantsReturnTrip === true;
 
-        if (!travelOptionId) {
-            res.status(400).json({
-                message: 'Välj ett resealternativ.',
-            });
-            return;
-        }
+    const returnOfferedSeats =
+        role === 'DRIVER' && wantsReturnTrip
+            ? body.returnOfferedSeats
+            : null;
 
-        if (
-            role !== 'DRIVER' &&
-            role !== 'PASSENGER'
-        ) {
-            res.status(400).json({
-                message: 'Ogiltig roll.',
-            });
-            return;
-        }
-
-        if (
-            wantsReturnTrip &&
-            role === 'DRIVER' &&
-            (
-                typeof returnOfferedSeats !== 'number' ||
-                !Number.isInteger(returnOfferedSeats) ||
-                returnOfferedSeats < 1 ||
-                returnOfferedSeats > 15
-            )
-        ) {
-            res.status(400).json({
-                message:
-                    'Antal platser på hemresan måste vara mellan 1 och 15.',
-            });
-            return;
-        }
-
-        if (
-            role === 'DRIVER' &&
-            (
-                typeof body.offeredSeats !== 'number' ||
-                !Number.isInteger(body.offeredSeats) ||
-                body.offeredSeats < 1 ||
-                body.offeredSeats > 15
-            )
-        ) {
-            res.status(400).json({
-                message: 'Antal platser måste vara ett heltal mellan 1 och 15.',
-            });
-            return;
-        }
-
-        const offeredSeats =
-            role === 'DRIVER'
-                ? body.offeredSeats
-                : null;
 
         try {
             const now = new Date();
@@ -634,29 +542,12 @@ router.put('/access/:token/registrations/:registrationId', async (req, res) => {
                 if (wantsReturnTrip) {
 
                     // Hitta eventets automatiska hemresealternativ
-                    let returnTravelOption =
-                        await transaction.travelOption.findFirst({
-                            where: {
-                                event_id: eventId,
-                                direction: 'FROM_EVENT',
-                                place_name: travelOption.place_name,
-                            },
-                        });
-
-                    // Skapa det automatiskt om det saknas
-                    if (!returnTravelOption) {
-                        returnTravelOption =
-                            await transaction.travelOption.create({
-                                data: {
-                                    event_id: eventId,
-                                    place_name: travelOption.place_name,
-                                    departure_time: new Date(
-                                        event.starts_at.getTime() + 4 * 60 * 60 * 1000
-                                    ),
-                                    direction: 'FROM_EVENT',
-                                },
-                            });
-                    }
+                    const returnTravelOption = await getOrCreateReturnOption(
+                        transaction,
+                        eventId,
+                        travelOption.place_name,
+                        event.starts_at
+                    );
 
                     const returnData = {
                         role,
