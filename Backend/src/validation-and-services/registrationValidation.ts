@@ -53,6 +53,19 @@ export function validateRegistration(
             message: 'Ogiltig roll.',
         };
     }
+    if ( role === 'DRIVER' && input.wantsReturnTrip === true &&
+        (
+            typeof input.returnOfferedSeats !== 'number' ||
+            !Number.isInteger(input.returnOfferedSeats) ||
+            input.returnOfferedSeats < 1 ||
+            input.returnOfferedSeats > 15
+        )
+    ) {
+        return {
+            valid: false,
+            message: 'Antal platser på hemresan måste vara mellan 1 och 15.',
+        };
+    }
 
     if (role === 'DRIVER') {
         if (

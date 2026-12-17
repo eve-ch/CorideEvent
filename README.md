@@ -12,7 +12,7 @@ We want to develop a prototype of a feature, based on an existing system, that e
 - Database: SQLite with Prisma
 - Automated checks with GitHub Actions
 
-## Setup project
+## Project setup
 ### Requirements:
 - Node.js 22
 - Git
@@ -48,7 +48,7 @@ npm --prefix Frontend/react ci
 ```
    Copy the result into `ACCESS_TOKEN_ENCRYPTION_KEY`. Do not commit `.env`.
    
-4. Setup the database and test account:
+4. Set up the database and test account:
 
 ```sh
    npx prisma generate
@@ -61,3 +61,60 @@ npm --prefix Frontend/react ci
    npm start
 ```
    Open http://localhost:3000. When you are finished stop the server with `Ctrl+C`.
+
+## Demo data
+
+To demonstrate the application using predefined data, complete
+the setup instructions and stop the server before running:
+
+```sh
+npx tsx Backend/scripts/createDemoData.ts
+```
+
+The script creates two demo events:
+
+- An open event where participants can register for carpooling.
+- An event with an expired registration deadline for demonstrating matching.
+
+Personal access links are printed in the terminal.
+
+Start the application again:
+
+```sh
+npm start
+```
+
+Open http://localhost:3000 and log in using the test organizer account.
+
+### Test organizer account
+
+- Email: `test@example.com`
+- Password: `CorideTest2026!`
+
+These credentials are intended for local testing only.
+Creating demo data does not reset an existing organizer's password.
+
+### Reset demo events
+
+Stop the server and run:
+
+```sh
+npx tsx Backend/scripts/removeDemoData.ts
+npx tsx Backend/scripts/createDemoData.ts
+```
+
+Existing demo participants and their personal access links are preserved.
+
+## Running tests
+
+Run the following commands from the project root:
+
+```sh
+npm run test:unit
+npm run test:integration
+npx playwright install chromium
+npm run build
+npm run test:playwright
+```
+
+Stop the application server before running Playwright.

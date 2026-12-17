@@ -2,20 +2,19 @@ import { Router } from 'express';
 import { prisma } from '../prisma';
 import { randomUUID } from 'node:crypto';
 import { validateEvent } from '../validation-and-services/eventValidation';
+import { deleteEventRelations } from '../validation-and-services/eventDeletion';
+import { requireOrganizer } from '../middleware/requireOrganizer';
 
 export const eventRoutes = Router();
 
-eventRoutes.get('/', async (req, res) => {
-    res.setHeader('Cache-Control', 'no-store');
+function getReturnDepartureTime(startsAt: Date): Date {
+    const HOUR = 60 * 60 * 1000;
 
-    const organizerId = req.session.organizerId;
+    return new Date(startsAt.getTime() + 4 * HOUR);
+}
 
-    if (!organizerId) {
-        res.status(401).json({
-            message: 'Du måste vara inloggad.',
-        });
-        return;
-    }
+eventRoutes.get('/', requireOrganizer, async (req, res) => {
+    const organizerId: string = res.locals.organizerId;
 
     try {
         const events = await prisma.event.findMany({
@@ -39,17 +38,8 @@ eventRoutes.get('/', async (req, res) => {
     }
 });
 
-eventRoutes.post('/', async (req, res) => {
-    res.setHeader('Cache-Control', 'no-store');
-
-    const organizerId = req.session.organizerId;
-
-    if (!organizerId) {
-        res.status(401).json({
-            message: 'Du måste vara inloggad.',
-        });
-        return;
-    }
+eventRoutes.post('/', requireOrganizer, async (req, res) => {
+    const organizerId: string = res.locals.organizerId;
 
     const result = validateEvent(req.body, new Date());
 
@@ -90,9 +80,7 @@ eventRoutes.post('/', async (req, res) => {
                         })),
                         {
                             place_name: location,
-                            departure_time: new Date(
-                                startsAt.getTime() + 4 * 60 * 60 * 1000
-                            ),
+                            departure_time: getReturnDepartureTime(startsAt),
                             direction: 'FROM_EVENT',
                         },
                     ],
@@ -108,17 +96,9 @@ eventRoutes.post('/', async (req, res) => {
         });
     }
 });
-eventRoutes.put('/:id', async(req, res) => {
-    res.setHeader('Cache-Control', 'no-store');
 
-    const organizerId = req.session.organizerId;
-
-    if (!organizerId) {
-        res.status(401).json({
-            message: 'Du måste vara inloggad.',
-        });
-        return;
-    }
+eventRoutes.put('/:id', requireOrganizer, async(req, res) => {
+    const organizerId: string = res.locals.organizerId;
 
     const result = validateEvent(req.body, new Date());
 
@@ -143,8 +123,9 @@ eventRoutes.put('/:id', async(req, res) => {
                 organizer_id: organizerId,
             },
             select:{
-                id:true,
+                id: true,
                 matching_status: true,
+                application_deadline: true,
                 travel_options: {
                     where: {
                         direction: 'TO_EVENT',
@@ -159,7 +140,8 @@ eventRoutes.put('/:id', async(req, res) => {
 
         if (!event) {
             res.status(404).json({
-                message: 'Eventet hittades inte.',});
+                message: 'Eventet hittades inte.',
+            });
             return;
         }
 
@@ -169,18 +151,38 @@ eventRoutes.put('/:id', async(req, res) => {
             });
             return;
         }
-        const submittedIds = travelOptions.map(option => option.id)
-            .filter((id): id is string => id !== undefined);
-        const existingIds = new Set(event.travel_options.map(option => option.id));
-        const idsToDelete = event.travel_options.map(option => option.id)
-            .filter(id => !submittedIds.includes(id));
-
-        if(submittedIds.some(id => !existingIds.has(id))){
-            res.status(400).json({
-                message: 'Ett resealternativ tillhör inte eventet.',
+        if (new Date() >= event.application_deadline) {
+            res.status(409).json({
+                message: 'Eventet kan inte redigeras eftersom anmälningstiden har gått ut.',
             });
             return;
         }
+
+        const existingIds = new Set(
+            event.travel_options.map(option => option.id)
+        );
+
+        const submittedIds = new Set<string>();
+
+        for (const option of travelOptions) {
+            if (option.id === undefined) {
+                continue;
+            }
+
+            if (!existingIds.has(option.id)) {
+                res.status(400).json({
+                    message: 'Ett resealternativ tillhör inte eventet.',
+                });
+                return;
+            }
+
+            submittedIds.add(option.id);
+        }
+
+        const idsToDelete = [...existingIds].filter(
+            id => !submittedIds.has(id)
+        );
+
         if(idsToDelete.length > 0) {
             const usedOption= await prisma.rideRegistration.findFirst({
                 where: {
@@ -211,7 +213,16 @@ eventRoutes.put('/:id', async(req, res) => {
                     event_location: location,
                     starts_at: startsAt,
                     application_deadline: deadline,
-
+                    travel_options: {
+                        updateMany: {
+                            where: {
+                                direction: 'FROM_EVENT',
+                            },
+                            data: {
+                                departure_time: getReturnDepartureTime(startsAt),
+                            },
+                        },
+                    },
                 },
             });
 
@@ -267,18 +278,9 @@ eventRoutes.put('/:id', async(req, res) => {
     }
 });
 
+eventRoutes.delete('/:id', requireOrganizer, async(req, res) => {
+    const organizerId: string = res.locals.organizerId;
 
-eventRoutes.delete('/:id', async(req, res) => {
-    res.setHeader('Cache-Control', 'no-store');
-
-    const organizerId = req.session.organizerId;
-
-    if (!organizerId) {
-        res.status(401).json({
-            message: 'Du måste vara inloggad.',
-        });
-        return;
-    }
     try{
         const event = await prisma.event.findFirst({
             where: {
@@ -294,76 +296,9 @@ eventRoutes.delete('/:id', async(req, res) => {
                 message: 'Eventet hittades inte.',})
             return;
         }
+
         await prisma.$transaction(async transaction => {
-            const registrations =
-                await transaction.rideRegistration.findMany({
-                    where: {
-                        event_id: event.id,
-                    },
-                    select: {
-                        id: true,
-                    },
-                });
-
-            const registrationIds = registrations.map(
-                registration => registration.id
-            );
-
-            const carpools = await transaction.carpool.findMany({
-                where: {
-                    driver_registration_id: {
-                        in: registrationIds,
-                    },
-                },
-                select: {
-                    id: true,
-                },
-            });
-
-            const carpoolIds = carpools.map(carpool => carpool.id);
-
-            await transaction.carpoolPassenger.deleteMany({
-                where: {
-                    OR: [
-                        {
-                            carpool_id: {
-                                in: carpoolIds,
-                            },
-                        },
-                        {
-                            passenger_registration_id: {
-                                in: registrationIds,
-                            },
-                        },
-                    ],
-                },
-            });
-
-            await transaction.carpool.deleteMany({
-                where: {
-                    id: {
-                        in: carpoolIds,
-                    },
-                },
-            });
-
-            await transaction.rideRegistration.deleteMany({
-                where: {
-                    event_id: event.id,
-                },
-            });
-
-            await transaction.participantEvent.deleteMany({
-                where: {
-                    event_id: event.id,
-                },
-            });
-
-            await transaction.travelOption.deleteMany({
-                where: {
-                    event_id: event.id,
-                },
-            });
+            await deleteEventRelations(transaction, [event.id]);
 
             await transaction.event.delete({
                 where: {
@@ -381,6 +316,7 @@ eventRoutes.delete('/:id', async(req, res) => {
         });
     }
 });
+
 eventRoutes.get('/public/:shareToken', async (req, res) => {
     try {
         const event = await prisma.event.findUnique({

@@ -212,7 +212,7 @@ export default function MatchPage({
                         <div className="matched-carpool" key={myCarpool.id}>
                             <p>
                                 <strong className="travel-label">
-                                    Avreseplats:
+                                    {direction === 'FROM_EVENT' ? 'Destination:' : 'Avreseplats:'}
                                 </strong>{" "}
                                 {myCarpool.driver_registration.travel_option.place_name}
                             </p>

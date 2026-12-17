@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { prisma } from '../prisma';
-import { randomBytes, createHash } from 'node:crypto';
+import { randomBytes } from 'node:crypto';
+import { hashToken } from '../validation-and-services/tokenValidation';
 import { encryptToken, decryptToken} from '../tokenEncryption';
 
 export const registerRoutes = Router();
@@ -91,6 +92,16 @@ registerRoutes.post(
                     },
                 });
 
+                const personalLink = await transaction.personalAccessLink.findUnique({
+                    where: {
+                        participant_id: participant.id,
+                    },
+                });
+
+                if (personalLink && personalLink.revoked_at !== null) {
+                    return null;
+                }
+
                 // Koppla deltagaren till eventet
                 await transaction.participantEvent.upsert({
                     where: {
@@ -106,12 +117,6 @@ registerRoutes.post(
                     },
                 });
 
-                // Kontrollera om deltagaren redan har en personlig länk
-                let personalLink = await transaction.personalAccessLink.findUnique({
-                    where: {
-                        participant_id: participant.id,
-                    },
-                });
 
                 let token: string;
 
@@ -122,9 +127,7 @@ registerRoutes.post(
                     // Skapa en ny token
                     token = randomBytes(32).toString('hex');
 
-                    const tokenHash = createHash('sha256')
-                        .update(token)
-                        .digest('hex');
+                    const tokenHash = hashToken(token);
 
                     const encryptedToken = encryptToken(token);
 
@@ -141,6 +144,13 @@ registerRoutes.post(
             });
 
             res.setHeader('Cache-Control', 'no-store');
+
+            if (result === null) {
+                res.status(410).json({
+                    message: 'Den personliga länken gäller inte längre.',
+                });
+                return;
+            }
 
             res.status(201).json({
                 message: 'Din personliga länk har skapats.',
