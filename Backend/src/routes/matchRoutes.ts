@@ -1,8 +1,7 @@
 import {Router} from 'express';
 export const matchRoutes = Router();
 import { prisma } from '../prisma';
-import { isValidAccessToken } from '../validation-and-services/tokenValidation';
-import { createHash } from 'node:crypto';
+import { isValidAccessToken, hashToken } from '../validation-and-services/tokenValidation';
 import { isEventDayPassed } from '../dateCheck';
 import {matchMaking, type MatchedCarpool} from '../validation-and-services/matchingAlgorithm';
 import { requireOrganizer } from '../middleware/requireOrganizer';
@@ -79,10 +78,6 @@ matchRoutes.get('/:eventId/matches', requireOrganizer, async (req, res) => {
 });
 
 
-// Hämta resultat av matchning för en deltagare
-// Ruttens path och länkvalidering kan behöva anpassas när den
-// gemensamma personliga länken är implementerad!
-// Rutten ska endast returnera deltagarens egna grupper för valt event.
 matchRoutes.get(
     '/access/:token/events/:eventId/matches',
     async (req, res) => {
@@ -95,13 +90,21 @@ matchRoutes.get(
         }
 
         try {
-            const tokenHash = createHash('sha256').update(token).digest('hex');
-            const link = await prisma.personalAccessLink.findUnique({
+            const tokenHash = hashToken(token);            const link = await prisma.personalAccessLink.findUnique({
                 where: {token_hash: tokenHash,},
             });
 
             if (!link) {
-                res.status(404).json({message: 'Den personliga länken hittades inte.',});
+                res.status(404).json({
+                    message: 'Den personliga länken hittades inte.',
+                });
+                return;
+            }
+
+            if (link.revoked_at !== null) {
+                res.status(410).json({
+                    message: 'Den personliga länken gäller inte längre.',
+                });
                 return;
             }
 
